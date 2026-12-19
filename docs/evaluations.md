@@ -1,6 +1,6 @@
 # Starting with no historical tickets
 
-A golden case is a question with an independently specified expected decision, supporting article where relevant and permitted response. It is a test, not an example to feed to Gemini. The initial labels are author-written proposals awaiting a second reviewer.
+A golden case is a question with an independently specified expected decision, supporting article where relevant and permitted response. It is a test, not an example to feed to the drafting provider. The initial labels are author-written proposals awaiting a second reviewer.
 
 ## Data and workflow
 
@@ -16,20 +16,14 @@ A golden case is a question with an independently specified expected decision, s
 
 Local BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a. Encode title and answer together without a prefix. Prefix each query with `Represent this sentence for searching relevant passages: ` including the final space. Normalize 384-dimensional vectors. Rank by dot product, equivalent to cosine similarity here. Take the top three. The offline benchmark scores all queries including review cases to evaluate retrieval independently. Production should route sensitive inputs before retrieval.
 
-For larger articles split by policy section, keeping exclusions with their rule. Persist article ID, audience, content version and encoder revision in PostgreSQL with pgvector. Reindex on encoder changes. Gemini 3.5 Flash-Lite will draft from retrieved evidence. It does not generate the embeddings.
+For larger articles split by policy section, keeping exclusions with their rule. Persist article ID, audience, content version and encoder revision in PostgreSQL with pgvector. Reindex on encoder changes. The configured drafting provider is independent of the embedding model.
 
 ## Run from support
 
-Python 3.12 is the baseline. The default evaluation uses the full catalog to isolate policy behavior. For actual retrieval install the packages in requirements-eval.txt and cache the exact model revision first.
+Complete [local setup](setup.md) first, including the BGE download. Both modes require BGE for semantic routing. The default run uses the full catalog for evidence. Adding --embeddings measures top-three retrieval separately. [Intent examples](../data/intent_examples.json) are loaded independently of evaluation labels. Existing examples have been seen during development. Use new blind cases to estimate performance.
 
 ```sh
-python3 -m unittest
-python3 -m evals.run dev
-python3 -m evals.run validation
-python3 -m evals.run test
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-eval.txt
-.venv/bin/python -c 'from huggingface_hub import snapshot_download; from app.retrieval import MODEL, REVISION; snapshot_download(MODEL, revision=REVISION, allow_patterns=["*.json","*.txt","model.safetensors"])'
+.venv/bin/python -m unittest
 .venv/bin/python -m evals.run dev --embeddings
 .venv/bin/python -m evals.run validation --embeddings
 .venv/bin/python -m evals.run test --embeddings
@@ -43,4 +37,4 @@ python3 -m venv .venv
 | Validation | 8/8 | 4/4 | 2 | 1 | 3 | 2 |
 | Test | 12/12 | 6/6 | 2 | 1 | 6 | 3 |
 
-Only 15 questions have reference articles. Four separate unit tests cover altered drafts, irrelevant evidence, escalation priority and unknown inputs. CLI time includes setup and is unsuitable for customer latency. Later report p50/p95 by stage, escalation recall, false sends, unnecessary review rate, claim support and transcription errors on amounts. Require zero unsafe sends and zero missed urgent cases on the release suite. Also verify that approved questions get answered to prevent an always-review policy from passing.
+Only 15 questions have reference articles. Additional tests cover altered drafts, irrelevant evidence, escalation priority and unknown inputs. CLI time includes setup and is unsuitable for customer latency. Later report p50/p95 by stage, escalation recall, false sends, unnecessary review rate, claim support and transcription errors on amounts. Require zero unsafe sends and zero missed urgent cases on the release suite. Also verify that approved questions get answered to prevent an always-review policy from passing.

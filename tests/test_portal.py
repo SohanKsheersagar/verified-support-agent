@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.accounts import provision
-from app.db import initialize, transaction
+from app.storage.accounts import provision
+from app.storage.db import initialize, transaction
 from app.main import app
 
 
@@ -19,7 +19,9 @@ class Portal(unittest.TestCase):
             SUPPORT_DB=tmp.name + "/demo.db",
             DATABASE_URL="",
             AUTO_REPLY="false",
+            LLM_PROVIDER="offline",
             GEMINI_API_KEY="",
+            USE_PGVECTOR="false",
             USE_EMBEDDINGS="false",
         )
         env.start()
@@ -117,7 +119,7 @@ class Portal(unittest.TestCase):
             self.assertEqual(
                 self.client.post(url, content=b"x" * 9000, headers=headers).status_code, 503
             )
-        with patch("app.voice.transcribe", return_value="Help"):
+        with patch("app.api.voice.transcribe", return_value="Help"):
             self.assertEqual(
                 self.client.post(url, content=b"x" * 9000, headers=headers).json(), {"text": "Help"}
             )
@@ -125,7 +127,7 @@ class Portal(unittest.TestCase):
             self.path + "/turns", json=dict(text="Help", channel="voice", message_id="v")
         ).json()
         play = "/voice/play/" + turn["id"]
-        with patch("app.voice.synthesize", return_value=b"wav") as speech:
+        with patch("app.api.voice.synthesize", return_value=b"wav") as speech:
             self.assertEqual(self.client.post(play).status_code, 404)
             process_one()
             self.assertEqual(self.client.post(play).content, b"wav")
@@ -136,8 +138,8 @@ class Portal(unittest.TestCase):
     def test_code_never_saved_or_forwarded(self):
         from app.worker import process_one
 
-        os.environ["GEMINI_ENABLED"] = "true"
-        with patch("app.engine.generate") as model:
+        os.environ["LLM_PROVIDER"] = "gemini"
+        with patch("app.agent.engine.generate") as model:
             self.client.post(
                 self.path + "/turns", json=dict(message_id="a", text="My one-time code is 123456")
             )

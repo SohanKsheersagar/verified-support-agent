@@ -4,7 +4,7 @@ import subprocess
 import sys
 import uvicorn
 
-from app.accounts import seed
+from app.storage.accounts import seed
 
 
 def main():

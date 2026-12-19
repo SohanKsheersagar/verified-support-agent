@@ -5,9 +5,9 @@ import time
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth import staff
-from app.db import transaction
-from app.threads import SECRET
+from app.api.auth import staff
+from app.storage.db import transaction
+from app.privacy import SECRET
 
 router = APIRouter(prefix="/admin")
 

@@ -5,10 +5,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from dotenv import load_dotenv
-
-ROOT = Path(__file__).resolve().parents[1]
-load_dotenv(ROOT / ".env")
+from app.settings import ROOT
 
 
 class Database:

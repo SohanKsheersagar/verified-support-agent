@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { env, pipeline } = require('@huggingface/transformers');
 env.allowRemoteModels = false;
-env.localModelPath = path.resolve(__dirname, '../models') + '/';
+env.localModelPath = path.resolve(__dirname, '../../models') + '/';
 console.log = console.error;
 
 async function run() {

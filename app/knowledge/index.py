@@ -2,16 +2,15 @@
 
 import json
 
-from app.db import transaction
-from app.engine import approved, catalog, version
-from app.retrieval import MODEL, PREFIX, REVISION, load_encoder
+from app.storage.db import transaction
+from app.knowledge.catalog import public_articles, catalog, version
+from app.knowledge.retrieval import MODEL, PREFIX, REVISION, load_encoder
 
 ENCODER = MODEL + "@" + REVISION
 
 
 def build():
-    versions = approved()
-    articles = {k: a for k, a in catalog().items() if version(a) == versions.get(k)}
+    articles = public_articles(catalog())
     texts = [item["title"] + "\n" + item["answer"] for item in articles.values()]
     vectors = load_encoder().encode(texts, normalize_embeddings=True)
     with transaction(write=True) as db:
@@ -25,7 +24,7 @@ def build():
                 """INSERT INTO support_vectors VALUES (?,?,?,?::vector)
                           ON CONFLICT(article) DO UPDATE SET version=excluded.version,
                           encoder=excluded.encoder, embedding=excluded.embedding""",
-                (key, versions[key], ENCODER, json.dumps(vector.tolist())),
+                (key, version(articles[key]), ENCODER, json.dumps(vector.tolist())),
             )
     return len(articles)
 

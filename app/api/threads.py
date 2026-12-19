@@ -1,4 +1,3 @@
-import re
 import time
 from typing import Literal
 from uuid import uuid4
@@ -6,19 +5,11 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth import customer
-from app.db import transaction
+from app.api.auth import customer
+from app.privacy import sanitize
+from app.storage.db import transaction
 
 router = APIRouter()
-SECRET = re.compile(
-    r"(?i)\b(?:otp|cvv|pin|password|passcode|one[ -]?time (?:password|code|pin)|"
-    r"verification code|security code|authentication code)\b|ओटीपी|सीवीवी|पासवर्ड|"
-    r"(?:\d[ -]?){13,19}|(?<!\d)\d{6}(?!\d)"
-)
-
-
-def sanitize(text):
-    return "Sensitive credentials withheld (OTP or card)" if SECRET.search(text) else text.strip()
 
 
 class Turn(BaseModel):

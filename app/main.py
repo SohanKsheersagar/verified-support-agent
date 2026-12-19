@@ -5,9 +5,10 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app import auth, threads, admin, voice
-from app.engine import catalog, approved, version
-from app.db import ROOT, initialize
+from app.api import admin, auth, threads, voice
+from app.knowledge.catalog import catalog, approved, version
+from app.settings import ROOT
+from app.storage.db import initialize
 
 
 @asynccontextmanager

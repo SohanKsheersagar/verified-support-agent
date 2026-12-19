@@ -5,9 +5,9 @@ import io
 import subprocess
 import wave
 
-from app.db import ROOT
-from app.engine import evaluate
-from app.voice import transcribe, wav
+from app.settings import ROOT
+from app.agent.engine import evaluate
+from app.speech.voice import transcribe, wav
 from evals.run import load
 
 

@@ -7,7 +7,7 @@ import signal
 import sqlite3
 from uuid import uuid4
 
-from app.db import initialize, transaction
+from app.storage.db import initialize, transaction
 
 LEASE_SECONDS = 120
 MAX_ATTEMPTS = 3
@@ -59,7 +59,7 @@ def _finish(turn, result):
         if owner == "escalate" or (owner and state != "escalate"):
             state, reason = owner, "Staff owns this thread"
         if state == "published":
-            from app.engine import current
+            from app.knowledge.catalog import current
 
             if not result["reply"] or not current(result["source"], result["trace"]):
                 state, reason = "review", "Publication evidence unavailable"
@@ -98,7 +98,7 @@ def process_one(engine=None):
         if turn["exhausted"]:
             raise RuntimeError("Lease attempts exhausted")
         if engine is None:
-            from app.engine import evaluate as engine
+            from app.agent.engine import evaluate as engine
         result = engine(turn)
         if result["state"] not in ("published", "review", "escalate"):
             raise ValueError("Unexpected decision")

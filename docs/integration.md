@@ -14,6 +14,8 @@ The [offline baseline](evaluations.md) is the first executable slice. Everything
 
 ## Runtime
 
+See [implemented architecture](choices.md) for the current Python workflow and provider interfaces. The diagram includes planned deployment components.
+
 ```text
 Customer browser                   Staff browser
  text | mic | playback              queue | trace | review
@@ -25,7 +27,7 @@ Customer browser                   Staff browser
              final transcript ------>|
                                      |
                                Python worker
-                   triage -> retrieval -> Gemini draft
+                   triage -> retrieval -> optional draft
                                      |
                          citation + claim checks
                                      |
@@ -60,7 +62,7 @@ Build a session-based login/logout flow. Validate role and resource access on ev
 ## Publication rules
 
 1. Run deterministic escalation rules first. Use templates for system status and clarifications. Route requests that require business actions to staff.
-2. Retrieve the top three current public passages using the pinned embedding configuration. Keep headings, scope and exclusions. Treat all input as data. Send minimal synthetic context to Gemini.
+2. Retrieve the top three current public passages using the pinned embedding configuration. Keep headings, scope and exclusions. Treat all input as data. Send minimal synthetic context to the configured adapter.
 3. Require a structured result containing answerable, draft and citations with source ID, version and exact quote. Reject missing fields, unknown articles, stale versions or quotes absent from source text.
 4. Run the new checker against full relevant passages with preserved boundaries. Map every supported claim back to its cited passage. Inspect conflicts across retrieved passages. Require nonempty claims, complete question coverage and no unsupported, contradictory or unscoped claims. If coverage cannot be established, hold for review.
 5. For initial automatic topics, restrict replies to reviewed complete answer blocks selected from versioned public content. Compare the draft to the approved block including conditions. A checker pass alone cannot enable new wording. Other drafts require staff review. Recheck staff edits and show warnings. Require an explicit recorded human decision for exceptions.

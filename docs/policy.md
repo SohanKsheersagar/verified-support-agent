@@ -1,6 +1,6 @@
-# Support policy v1 · fictional store
+# Support policy v2 · fictional store
 
-Applies to text and final speech transcripts. The offline engine returns a proposed decision only. No customer delivery or money movement occurs. Production automatic replies stay disabled until approval.
+Applies to text and final speech transcripts. The worker publishes eligible answers in the fictional local demo. No money movement occurs. Production automatic replies stay disabled until approval.
 
 | Priority | Situation | Decision |
 |---|---|---|
@@ -11,7 +11,15 @@ Applies to text and final speech transcripts. The offline engine returns a propo
 | 5 | Approved low-risk FAQ with the matching public evidence | **Send** the complete approved answer. General return shipping terms are allowed. A specific refund request requires review. |
 | 6 | Anything else, including incomplete evidence, uncertain intent, unrecognized phrasing or conflicting information | **Review** with a reason. Absence of a flag alone cannot authorize a send. |
 
-The [article catalog](../data/articles.json) defines the approved wording. Only RET-1, CARE-1, TRACK-1 and GIFT-1 are eligible. PAY-1 is for staff. Existing recognition uses narrow English rules and near-exact FAQ wording. Unsupported urgent wording may enter ordinary review. Record this as a missed escalation in evaluations.
+The [article catalog](../data/articles.json) defines the approved wording. Only RET-1, CARE-1, TRACK-1 and GIFT-1 are eligible. PAY-1 is for staff. The policy checks the entire normalized question against the approved version. A partial match or extra request cannot authorize an answer.
+
+## How routing works
+
+For noncanonical requests the local [classifier](../app/agent/intent.py) embeds the complete message and compares it to [labeled sentences](../data/intent_examples.json) using the cached BGE encoder. It takes the highest cosine similarity in each category. No support-topic keyword patterns are evaluated. [Credential redaction](../app/privacy.py) still uses patterns before storage. A redacted input is escalated.
+
+The current experimental cutoffs are 0.74 for urgent, 0.75 for payments and 0.78 for a clarification with a minimum 0.05 lead over the runner-up. A category must rank first. These are heuristic similarities, not probabilities. A message below threshold, a missing classifier or an unfamiliar topic goes to review. The trace records the disposition and similarity without storing the example text. A new urgent signal can override ordinary staff review. Exact FAQ approval remains subject to staff ownership and VIP rules.
+
+Only approved FAQ candidates can reach a drafting provider. A failed provider or an incorrect citation cannot broaden automatic publication. NLI is a candidate for future comparison. See [model choices](choices.md).
 
 ## Before live delivery
 

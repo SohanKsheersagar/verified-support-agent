@@ -1,4 +1,5 @@
 """Run labeled examples without passing gold labels to the application."""
+
 import argparse
 import csv
 import json
@@ -6,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from time import perf_counter
 
-from app.policy import decide
+from app.agent.policy import decide
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,7 +26,8 @@ def run(split, embeddings):
         raise ValueError("Empty dataset")
     started = perf_counter()
     if embeddings:
-        from app.retrieval import search
+        from app.knowledge.retrieval import search
+
         results = search(articles, [c["question"] for c in cases])
     else:
         results = [list(articles)] * len(cases)

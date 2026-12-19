@@ -5,8 +5,8 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app.accounts import digest
-from app.db import transaction
+from app.storage.accounts import digest
+from app.storage.db import transaction
 
 router = APIRouter()
 

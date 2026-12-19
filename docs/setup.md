@@ -6,29 +6,29 @@ The [quick start](../README.md) uses the prepared Python 3.12 workspace. For a f
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 cp -n .env.example .env
-.venv/bin/python -m unittest
-.venv/bin/python -m app.demo
 ```
 
 The demo starts a worker and Uvicorn on 127.0.0.1 port 8000. Run it in a local terminal without redirecting the first-run credentials to logs. SQLite stores accounts and tickets in `.local/support.sqlite3`. To preserve an existing demo and start fresh, set `SUPPORT_DB=.local/another.sqlite3` before launch with DATABASE_URL empty. No staff self-registration.
 
-The prepared local .env enables **AUTO_REPLY=true** for four approved fictional FAQs and **USE_EMBEDDINGS=true**. The portable template defaults both to false. Without embeddings the demo uses keyword retrieval. With automatic publication off, substantive replies go to staff. Restart the app after configuration changes.
+The prepared local .env enables **AUTO_REPLY=true** for four approved fictional FAQs and **USE_EMBEDDINGS=true**. The portable template defaults both to false. With vector retrieval off the worker supplies the whole approved catalog. The semantic intent classifier separately requires the local BGE model. If it is unavailable, unrecognized messages go to staff and urgent classification is degraded. With automatic publication off, substantive replies go to staff. Restart the app after configuration changes.
 
-## Local retrieval
+## Required local intent model and optional vector retrieval
 
 Install these packages and cache the pinned BGE weights once while online.
 
 ```sh
 .venv/bin/python -m pip install -r requirements-eval.txt
-.venv/bin/python -c 'from huggingface_hub import snapshot_download; from app.retrieval import MODEL, REVISION; snapshot_download(MODEL, revision=REVISION, allow_patterns=["*.json","*.txt","model.safetensors"])'
+.venv/bin/python -c 'from huggingface_hub import snapshot_download; from app.knowledge.retrieval import MODEL, REVISION; snapshot_download(MODEL, revision=REVISION, allow_patterns=["*.json","*.txt","model.safetensors"])'
 for split in dev validation test; do
   HF_HUB_OFFLINE=1 .venv/bin/python -m evals.run "$split" --embeddings || break
 done
+.venv/bin/python -m unittest
+.venv/bin/python -m app.demo
 ```
 
 Set USE_EMBEDDINGS=true. The baseline keeps four approved FAQ vectors in local inference. The full evaluation includes a fifth staff-only article. Approval hashes in data/approved.json bind exact wording to each article. Review any edit and rerun negative tests before changing a hash.
 
-For PostgreSQL, use a dedicated empty database and set DATABASE_URL. Run `.venv/bin/python -m app.accounts` once for schema and passwords. For database vector lookup, enable the vector extension in that database, run `.venv/bin/python -m app.index`, then set USE_PGVECTOR=true. Reindex after approved article changes. The app never migrates sibling databases. The PostgreSQL path requires an independent integration run.
+For PostgreSQL, use a dedicated empty database and set DATABASE_URL. Run `.venv/bin/python -m app.storage.accounts` once for schema and passwords. For database vector lookup, enable the vector extension in that database, run `.venv/bin/python -m app.knowledge.index`, then set USE_PGVECTOR=true. Reindex after approved article changes. The app never migrates sibling databases. The PostgreSQL path requires an independent integration run.
 
 ## Prepared local ONNX voice backend
 
@@ -58,10 +58,10 @@ for repo, weights in [
 ]:
     snapshot_download(repo, local_dir='models/' + repo, allow_patterns=['*.json', *weights])
 PY
-VOICE_BACKEND=onnx AUTO_REPLY=true GEMINI_ENABLED=false .venv/bin/python -m evals.voice
+VOICE_BACKEND=onnx AUTO_REPLY=true LLM_PROVIDER=offline .venv/bin/python -m evals.voice
 ```
 
-Both synthetic English clips produced exact transcripts. All four Hindi or mixed clips had recognition errors. Two duplicate-charge reports went to review instead of escalation. Keep these inputs experimental.
+Both English clips were exact. The four Hindi and mixed clips had transcript errors. With the new intent model, five of six reached the expected queue or reply. The Hindi refund was escalated unnecessarily. This is not a reliable multilingual evaluation.
 
 ## Alternative whisper.cpp and Python Kokoro backend
 
@@ -75,16 +75,16 @@ curl -fL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bi
 echo "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b  models/ggml-small.bin.part" | shasum -a 256 -c - &&
 mv models/ggml-small.bin.part models/ggml-small.bin
 .venv/bin/python -m pip install -r requirements-voice.txt
-.venv/bin/python -c 'from app.voice import synthesize; print(len(synthesize("Welcome to Trailhead.")))'
-AUTO_REPLY=true GEMINI_ENABLED=false .venv/bin/python -m evals.voice
+.venv/bin/python -c 'from app.speech.voice import synthesize; print(len(synthesize("Welcome to Trailhead.")))'
+AUTO_REPLY=true LLM_PROVIDER=offline .venv/bin/python -m evals.voice
 ```
 
 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) downloads model data at first initialization. Use the English af_heart voice for output. Set WHISPER_VAD_MODEL to a local [Silero ggml model](https://huggingface.co/ggml-org/whisper-vad/tree/main) to enable silence detection during Whisper processing. This does not end microphone capture automatically.
 
 The six synthetic WAV files cover English, Hindi and mixed speech. Regenerate with `.venv/bin/python -m evals.voice --generate`. The voice evaluation reports actual transcript and expected text and checks routing. Review transcript quality separately, especially numbers and negation. Hindi and Hinglish do not have full automatic reply coverage.
 
-## Optional Gemini
+## Optional drafting
 
-The local demo works without an API key. For synthetic data only, verify free-tier access and billing settings first. Set GEMINI_API_KEY privately in .env and GEMINI_ENABLED=true. The [Gemini text API](https://ai.google.dev/gemini-api/docs/text-generation) receives the eligible question and approved articles. This can include a confirmed transcript. No microphone audio is sent. Missing credentials, invalid evidence and quota failures hold the reply. No paid fallback.
+See [provider configuration and tradeoffs](choices.md). The local .env selects LLM_PROVIDER=offline. The original GEMINI_ENABLED and GEMINI_MODEL settings are recognized as legacy fallbacks when the new provider or model is unspecified. Use only synthetic input and verify billing settings before enabling a hosted provider. The provider receives the approved question and evidence, which may include a confirmed transcript. Raw microphone audio stays local.
 
-The worker keeps only the latest decision trace per turn. The console shows counts, queue state, first-decision latency, worker heartbeat and review history. This is not a production audit archive. Do not expose it to the internet.
+The worker stores the latest decision trace per turn. The console shows counts, queue state, first-decision latency, worker heartbeat and review history. Keep the demo on loopback.

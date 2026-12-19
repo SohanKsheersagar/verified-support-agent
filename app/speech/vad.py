@@ -1,4 +1,5 @@
 """Gate complete 16 kHz mono recordings before local Whisper inference."""
+
 from functools import lru_cache
 
 FRAME = 512

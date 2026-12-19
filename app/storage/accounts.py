@@ -4,7 +4,8 @@ import csv
 import hashlib
 import secrets
 
-from app.db import ROOT, initialize, transaction
+from app.settings import ROOT
+from app.storage.db import initialize, transaction
 
 
 def digest(password, salt):

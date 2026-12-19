@@ -9,7 +9,7 @@ Start with the [routing policy](docs/policy.md) and [evaluation workflow](docs/e
 ## What the first demo should prove
 
 1. A signed-in customer asks “Is return shipping always free?” by microphone.
-2. The browser displays the final transcript. The server retrieves the public returns article. The offline worker uses the approved answer. Optional Gemini drafting must match the evidence.
+2. The browser displays the final transcript. The server retrieves the public returns article. The offline worker uses the approved answer. Optional model drafting must match the evidence.
 3. The answer must preserve the exceptions for defective, damaged or incorrect items and the $7.95 fee otherwise. The system checks each claim against the current article. Only a passing answer appears in chat and plays through Kokoro. The customer can open the source.
 4. The customer types “Can you waive it for me?” in the same thread. The agent cannot grant a waiver. It records a handoff and shows the ticket reference.
 5. An admin signs in, locates the thread, sees timings, sources and the handoff reason, and replies. The customer sees that reply once, labeled as human.
@@ -20,7 +20,7 @@ Start with the [routing policy](docs/policy.md) and [evaluation workflow](docs/e
 | Question | Proposed first release | Consequence |
 |---|---|---|
 | What counts as a call? | English, Hindi and Hinglish browser input tests with tap to speak, transcript, stop playback and text fallback | Real phone numbers and inbound telephone routing require a separate integration. |
-| Which Gemini model? | Optional `gemini-3.5-flash-lite` drafting. Use local Whisper Small via ONNX, with whisper.cpp available as an alternative. | No transcription API key. Kokoro output remains English. |
+| Which drafting provider? | Offline by default. [Gemini or OpenAI-compatible](docs/choices.md) adapters are optional. Use local Whisper Small via ONNX, with whisper.cpp available as an alternative. | No transcription API key. Kokoro output remains English. |
 | What may be published automatically? | Current, public, low-risk policy answers that pass every check | The local demo enables four versioned FAQ blocks. Ambiguous, personalized and sensitive requests go to staff. |
 | Which business data? | Fresh synthetic customers, tickets and policies | Keep CX First’s separate store, currency, customers and simulated actions out of this dataset. |
 | Who operates it? | Implement a staff role for the admin console | One organization, no self-service staff signup. Customers can read only their own threads. |
@@ -44,8 +44,10 @@ The local `.env` is ignored. See `.env.example` for the template. Load configura
 
 ```dotenv
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.5-flash-lite
-GEMINI_ENABLED=false
+LLM_PROVIDER=offline
+LLM_MODEL=
+LLM_BASE_URL=
+LLM_API_KEY=
 VOICE_BACKEND=onnx
 SILERO_ONNX_MODEL=models/silero_vad.onnx
 WHISPER_CPP_BIN=whisper-cli

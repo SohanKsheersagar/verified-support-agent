@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from app import worker
-from app.db import initialize, transaction
+from app.storage.db import initialize, transaction
 
 
 class Worker(unittest.TestCase):

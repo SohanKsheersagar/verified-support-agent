@@ -36,3 +36,11 @@
 - 25 automated tests, 32 routing examples and 15 top-ranked retrieval cases passed. Real Silero detected all six synthetic recordings and rejected silence and low-level synthetic noise.
 - An authenticated API test with SQLite and a separate worker published the verified English tracking reply, produced 4.925 seconds of Kokoro speech and escalated a spoken duplicate charge. The staff reply reached the customer.
 - The voice evaluation still failed with 2/6 exact transcripts and 4/6 correct routes. The two non-English duplicate-charge clips went to review. Chromium and local server binding remain restricted, as do Gemini and GitHub connections. No live customer data used.
+
+## 2026-12-19 · Modular workflow and semantic routing
+
+- Organized the Python application into API, agent, knowledge, LLM, speech and storage packages. Preserved the demo and worker entry points. Added [architecture choices](docs/choices.md) and updated AGENTS.md with the reuse check, 200-line target and 300-line ceiling.
+- Replaced keyword-based support routing with local BGE comparisons against full intent examples. Kept secret redaction separate. Full-question matches to approved FAQ versions remain mandatory for automatic answers. Missing semantic inference sends unmatched requests to staff.
+- Added offline, Gemini and OpenAI-compatible provider selection. Kept the local profile offline. Provider tests used mock HTTP responses and checked key isolation, configuration errors and rejected evidence.
+- Verified 31 tests, 32/32 synthetic text decisions and 15/15 labeled retrieval rankings. The in-process portal and separate worker completed recorded speech, staff escalation and reply. Repeated demo seeding preserved credentials and created no conversations. The largest handwritten file had 175 lines.
+- Speech results were 2/6 exact transcripts and 5/6 expected routes. A misheard Hindi refund went to urgent review. Thresholds are provisional and the test examples were visible during development. No live LLM, browser or PostgreSQL verification.

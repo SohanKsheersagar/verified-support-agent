@@ -2,34 +2,43 @@ import os
 import unittest
 import wave
 from unittest.mock import patch
-from app import engine
+from app.agent import engine
+from app.knowledge.catalog import approved, current
 from evals.run import load, ROOT
 
 
 class DecisionTests(unittest.TestCase):
     def setUp(self):
-        env = patch.dict(os.environ, USE_EMBEDDINGS="false", AUTO_REPLY="true", GEMINI_ENABLED="false")
+        env = patch.dict(
+            os.environ,
+            USE_PGVECTOR="false",
+            USE_EMBEDDINGS="false",
+            AUTO_REPLY="true",
+            LLM_PROVIDER="offline",
+        )
         env.start()
         self.addCleanup(env.stop)
         self.turn = dict(question="Is return shipping always free?", ownership="", tier="standard")
 
     def test_every_approved_question(self):
-        for key in engine.approved():
+        for key in approved():
             self.turn["question"] = engine.catalog()[key]["question"]
             result = engine.evaluate(self.turn)
             self.assertEqual(result["state"], "published")
-            self.assertTrue(engine.current(key, result["trace"]))
+            self.assertTrue(current(key, result["trace"]))
 
     def test_changed_article(self):
         articles = engine.catalog()
         old = engine.evaluate(self.turn)
         articles["RET-1"]["answer"] = "All returns are free"
-        with patch("app.engine.catalog", return_value=articles):
-            self.assertFalse(engine.current(old["source"], old["trace"]))
+        with patch("app.agent.engine.catalog", return_value=articles), patch(
+            "app.knowledge.catalog.catalog", return_value=articles
+        ):
+            self.assertFalse(current(old["source"], old["trace"]))
             self.assertEqual(engine.evaluate(self.turn)["state"], "review")
 
     def test_wrong_fee_and_wrong_source(self):
-        os.environ["GEMINI_ENABLED"] = "true"
+        os.environ["LLM_PROVIDER"] = "gemini"
         for key in ("RET-1", "TRACK-1"):
             article = engine.catalog()[key]
             draft = article["answer"].replace("$7.95", "$1")
@@ -40,13 +49,13 @@ class DecisionTests(unittest.TestCase):
                 version=engine.version(article),
                 answerable=True,
             )
-            with patch("app.engine.generate", return_value=(fake, {})):
+            with patch("app.agent.engine.generate", return_value=(fake, {})):
                 result = engine.evaluate(self.turn)
                 self.assertEqual((result["state"], result["reply"]), ("review", ""))
 
     def test_no_provider_for_payments(self):
-        os.environ["GEMINI_ENABLED"] = "true"
-        with patch("app.engine.generate") as model:
+        os.environ["LLM_PROVIDER"] = "gemini"
+        with patch("app.agent.engine.generate") as model:
             for question in ["refund me", "payment failed", "My card was stolen", "पैसे दो बार कट गए"]:
                 engine.evaluate(self.turn | {"question": question})
             model.assert_not_called()

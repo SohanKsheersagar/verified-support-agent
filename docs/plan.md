@@ -12,7 +12,7 @@ The orchestrator owns scope, checks the diff, runs the listed tests and records 
 | 1 · Independent setup | Sol 6.2 | Reproduce in a clean environment, validate free API access, freeze policy versions and obtain independent label review. |
 | 2 · Portal | Sol 6.2 | Build login, thread storage, customer isolation and staff review. Test with two separate accounts. |
 | 3 · Processing | Astra | Durable jobs, trace events, retry limits and idempotent publication survive worker restart. |
-| 4 · Evidence | Astra | Index public content in pgvector, integrate Gemini and build claim checks. Replay cases with new paraphrases, stale evidence and mixed intents in shadow mode. |
+| 4 · Evidence | Astra | Index public content in pgvector, integrate provider adapters and build claim checks. Replay cases with new paraphrases, stale evidence and mixed intents in shadow mode. |
 | 5 · Admin | Sol 6.2 | Queue, timeline, flags, review and metrics match persisted decisions. Test staff-only access. |
 | 6 · Voice | Sol 6.2 | Test transcription, Kokoro, interruption and text fallback with real microphone input. |
 | 7 · Release | Astra | Independently review a fresh blind set, run live smoke tests and approve individual topics before enabling sends. |
@@ -21,7 +21,7 @@ The orchestrator owns scope, checks the diff, runs the listed tests and records 
 
 - Phase 1 is partial. The prepared workspace passes local tests. A clean dependency installation, independent label review and live provider access remain open.
 - Phases 2 and 3 pass in-process SQLite tests. PostgreSQL locking and actual host startup need validation.
-- Phase 4 passes local BGE and versioned full-answer checks. The stricter full-block rule limits automatic paraphrases. Gemini and pgvector code paths need live checks.
+- Phase 4 passes local BGE and versioned full-answer checks. The stricter full-block rule limits automatic paraphrases. Provider switching and credentials were tested with mocks. Hosted inference and pgvector still need live checks.
 - Phase 5 includes login, counts, state filtering, heartbeat, traces and human review. Thread, time and channel filters are implemented. Browser interaction, long-term metrics and retention are open.
 - Phase 6 includes microphone controls, Whisper transport, optional Silero processing, Kokoro playback and six test recordings. ONNX Whisper Small and Kokoro are installed locally. English recording-to-reply passed in process. Silero recognized all six recordings and rejected silence and a low-level noise fixture. Hindi and Hinglish accuracy and browser microphone tests remain open.
 - Phase 7 remains open. Only four approved FAQ topics may auto-publish in the fictional demo.

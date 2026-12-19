@@ -7,18 +7,13 @@ import subprocess
 import threading
 import wave
 from functools import lru_cache
-from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from starlette.concurrency import run_in_threadpool
+from fastapi import HTTPException
 
-from app.auth import customer
-from app.db import ROOT, transaction
-from app.threads import sanitize
-from app.vad import has_speech
+from app.settings import ROOT
+from app.privacy import sanitize
+from app.speech.vad import has_speech
 
-router = APIRouter()
-MAX_PCM = 16000 * 2 * 30
 inference = threading.BoundedSemaphore(1)
 
 
@@ -48,7 +43,7 @@ def whisper_args(language):
 
 def transcribe(pcm, language="en"):
     if os.getenv("VOICE_BACKEND") == "onnx":
-        args = ["node", str(ROOT / "app/local_voice.cjs"), "listen", language]
+        args = ["node", str(ROOT / "app/speech/local_voice.cjs"), "listen", language]
         payload = pcm
     else:
         args = whisper_args(language)
@@ -77,20 +72,6 @@ def transcribe(pcm, language="en"):
     return sanitize(text)
 
 
-@router.post("/voice/transcribe")
-async def recognize(request: Request, language: Literal["en", "hi"] = "en", user=Depends(customer)):
-    if request.headers.get("content-type") != "application/octet-stream":
-        raise HTTPException(415, "Expected mono PCM")
-    samples = bytearray()
-    async for chunk in request.stream():
-        if len(samples) + len(chunk) > MAX_PCM:
-            raise HTTPException(413, "Recording too long")
-        samples.extend(chunk)
-    if len(samples) < 8000 or len(samples) % 2 or not any(samples):
-        raise HTTPException(422, "Record at least a quarter second of speech")
-    return {"text": await run_in_threadpool(transcribe, samples, language)}
-
-
 @lru_cache(maxsize=1)
 def pipeline():
     from kokoro import KPipeline
@@ -103,7 +84,7 @@ def synthesize(text):
     if os.getenv("VOICE_BACKEND") == "onnx":
         args = [
             "node",
-            str(ROOT / "app/local_voice.cjs"),
+            str(ROOT / "app/speech/local_voice.cjs"),
             "speak",
             os.getenv("KOKORO_VOICE", "af_heart"),
         ]
@@ -120,23 +101,3 @@ def synthesize(text):
     if not pcm:
         raise ValueError("No speech")
     return wav(pcm, 24000)
-
-
-@router.post("/voice/play/{turn_id}")
-def play(turn_id: str, user=Depends(customer)):
-    with transaction() as db:
-        row = db.one(
-            """SELECT t.reply FROM turns t JOIN threads h ON t.thread_id=h.id
-                        WHERE t.id=? AND t.state='published' AND h.customer_id=?""",
-            (turn_id, user["id"]),
-        )
-    if not row or not row["reply"]:
-        raise HTTPException(404, "Reply unavailable")
-    if not inference.acquire(blocking=False):
-        raise HTTPException(429, "Voice service busy")
-    try:
-        return Response(synthesize(row["reply"]), media_type="audio/wav")
-    except Exception:
-        raise HTTPException(503, "Speech unavailable. Your reply is in the chat.") from None
-    finally:
-        inference.release()

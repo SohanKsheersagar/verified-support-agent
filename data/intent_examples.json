@@ -1,0 +1,47 @@
+{
+  "urgent": [
+    "The store billed me twice for a single purchase.",
+    "I paid once but the same debit appears twice on my bank statement.",
+    "My account shows two deductions for one order.",
+    "A person took my bank card without permission.",
+    "My debit card has been stolen.",
+    "I never authorized this transaction on my account.",
+    "I see a purchase on my statement that I did not make.",
+    "There is a fraudulent charge on my card.",
+    "I am reporting fraud.",
+    "I intend to sue the company and start legal proceedings.",
+    "My lawyer will pursue this matter in court.",
+    "I am filing a chargeback with my bank.",
+    "मेरे खाते से एक ही खरीद के लिए दो बार पैसे कटे हैं।",
+    "मेरे कार्ड पर एक पेमेंट दो बार चार्ज किया गया।",
+    "Ek hi order ke liye mere paise do baar kat gaye.",
+    "Mujhse ek payment ke liye do bar charge liya gaya."
+  ],
+  "payment": [
+    "I want my money back for this order.",
+    "Please issue a refund for my purchase.",
+    "I need help with a failed payment at checkout.",
+    "What forms of payment are supported?",
+    "Do you accept a debit or credit card for purchases?",
+    "Is UPI supported for purchases?",
+    "The duplicate charge was resolved and I only need a receipt.",
+    "मुझे अपने ऑर्डर का रिफंड लेना है।"
+  ],
+  "clarify": [
+    "Help me.",
+    "I need some help.",
+    "Could you help me?",
+    "What about that?",
+    "What do you mean by it?"
+  ],
+  "other": [
+    "I need to change my delivery details.",
+    "I have a general question about my order.",
+    "I need a replacement item.",
+    "Please send me a copy of the receipt.",
+    "My product is broken.",
+    "My gift card arrived late.",
+    "I am unable to sign in to my account.",
+    "How do you prevent fraudulent transactions?"
+  ]
+}
