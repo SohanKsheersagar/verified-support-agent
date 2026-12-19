@@ -29,3 +29,10 @@
 - Tested a synthetic English voice turn through the authenticated API, local BGE, worker and Kokoro playback. TRACK-1 was verified and published. All 22 unit tests and 32 text routing cases passed. BGE ranked the expected article first in 15/15 labeled queries.
 - The six-recording evaluation failed. Two English transcripts were exact. Four routes matched. The Hindi and Hinglish duplicate-charge reports reached ordinary review instead of escalation. Microphone input, Silero and live Gemini remain unverified.
 - Network restrictions blocked new downloads, Gemini and GitHub. Prepared separate local Git metadata under .local/history because the workspace prohibits writing .git. Excluded credentials, dependencies, databases, model weights and local artifacts from the snapshot.
+
+## 2026-12-19 · Silero verification
+
+- Loaded the downloaded ONNX file and enabled Silero in the local configuration. It checks completed recordings before Whisper. No voice activity causes a 422 response. A missing configured detector leaves text usable. The microphone still stops manually or at the time limit.
+- 25 automated tests, 32 routing examples and 15 top-ranked retrieval cases passed. Real Silero detected all six synthetic recordings and rejected silence and low-level synthetic noise.
+- An authenticated API test with SQLite and a separate worker published the verified English tracking reply, produced 4.925 seconds of Kokoro speech and escalated a spoken duplicate charge. The staff reply reached the customer.
+- The voice evaluation still failed with 2/6 exact transcripts and 4/6 correct routes. The two non-English duplicate-charge clips went to review. Chromium and local server binding remain restricted, as do Gemini and GitHub connections. No live customer data used.

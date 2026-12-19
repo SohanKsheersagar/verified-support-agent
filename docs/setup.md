@@ -32,7 +32,20 @@ For PostgreSQL, use a dedicated empty database and set DATABASE_URL. Run `.venv/
 
 ## Prepared local ONNX voice backend
 
-This workspace uses VOICE_BACKEND=onnx in the ignored .env file. It loads multilingual Whisper Small and Kokoro-82M from models/ through Node.js with remote model loading disabled. Select English or experimental Hindi / Hinglish before recording. Confirm the transcript. Kokoro replies use English. Silero VAD is only available with the separate whisper.cpp backend.
+This workspace uses VOICE_BACKEND=onnx in the ignored .env file. It loads multilingual Whisper Small and Kokoro-82M from models/ through Node.js with remote model loading disabled. Select English or experimental Hindi / Hinglish before recording. Confirm the transcript. Kokoro replies use English. The local Silero detector checks each completed recording before Whisper. Tap Finish to end recording. The detector rejects recordings without a sustained speech signal. It does not stop the microphone automatically or change the transcript.
+
+For a new checkout, install the detector from the [Silero model repository](https://github.com/snakers4/silero-vad/tree/master/src/silero_vad/data) and set SILERO_ONNX_MODEL=models/silero_vad.onnx in .env. The commands below check the exact version tested in this workspace.
+
+```sh
+.venv/bin/python -m pip install -r requirements-vad.txt
+mkdir -p models
+curl -fL https://raw.githubusercontent.com/snakers4/silero-vad/master/src/silero_vad/data/silero_vad.onnx -o models/silero_vad.onnx.part &&
+echo "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31  models/silero_vad.onnx.part" | shasum -a 256 -c - &&
+mv models/silero_vad.onnx.part models/silero_vad.onnx
+.venv/bin/python -m unittest tests.test_vad
+```
+
+The detector uses [Silero's 16 kHz frame and context sizes](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py). This app requires three successive 32 ms frames at probability 0.5 or above and resets state for each recording.
 
 For a fresh installation with network access run `npm ci` and install huggingface_hub. Download [Whisper Small](https://huggingface.co/onnx-community/whisper-small_timestamped) and [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) using these commands in support.
 

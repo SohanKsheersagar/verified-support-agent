@@ -47,6 +47,7 @@ GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_ENABLED=false
 VOICE_BACKEND=onnx
+SILERO_ONNX_MODEL=models/silero_vad.onnx
 WHISPER_CPP_BIN=whisper-cli
 WHISPER_CPP_MODEL=models/ggml-small.bin
 KOKORO_VOICE=af_heart

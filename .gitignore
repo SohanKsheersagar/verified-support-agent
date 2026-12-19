@@ -12,3 +12,5 @@ models/
 
 node_modules/
 *.bundle
+
+:memory:.ses

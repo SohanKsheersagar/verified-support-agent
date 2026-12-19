@@ -9,7 +9,7 @@ cd /Users/sohan/Documents/support
 .venv/bin/python -m app.demo
 ```
 
-The prepared workspace uses local ONNX Whisper and Kokoro. Use English for the demo. Hindi and Hinglish transcription missed urgent issues in synthetic tests. See [voice setup](docs/setup.md) when installing from a clone.
+The prepared workspace uses local Silero VAD, Whisper and Kokoro. Tap Finish to end a recording and check the transcript before sending. Use English for the demo. Hindi and Hinglish transcription missed urgent issues in synthetic tests. See [voice setup](docs/setup.md) when installing from a clone.
 
 Open [the local portal](http://127.0.0.1:8000). On first launch the terminal prints randomly generated passwords for the fictional customers and admin. Save them locally. Use two browser profiles or a private window for simultaneous sessions. Stop with Ctrl+C.
 

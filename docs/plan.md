@@ -23,7 +23,7 @@ The orchestrator owns scope, checks the diff, runs the listed tests and records 
 - Phases 2 and 3 pass in-process SQLite tests. PostgreSQL locking and actual host startup need validation.
 - Phase 4 passes local BGE and versioned full-answer checks. The stricter full-block rule limits automatic paraphrases. Gemini and pgvector code paths need live checks.
 - Phase 5 includes login, counts, state filtering, heartbeat, traces and human review. Thread, time and channel filters are implemented. Browser interaction, long-term metrics and retention are open.
-- Phase 6 includes microphone controls, Whisper transport, optional Silero processing, Kokoro playback and six test recordings. ONNX Whisper Small and Kokoro are installed locally. English recording-to-reply passed in process. Hindi and Hinglish accuracy, Silero and microphone tests remain open.
+- Phase 6 includes microphone controls, Whisper transport, optional Silero processing, Kokoro playback and six test recordings. ONNX Whisper Small and Kokoro are installed locally. English recording-to-reply passed in process. Silero recognized all six recordings and rejected silence and a low-level noise fixture. Hindi and Hinglish accuracy and browser microphone tests remain open.
 - Phase 7 remains open. Only four approved FAQ topics may auto-publish in the fictional demo.
 
 ## Acceptance scenarios

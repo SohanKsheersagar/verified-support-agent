@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from app.auth import customer
 from app.db import ROOT, transaction
 from app.threads import sanitize
+from app.vad import has_speech
 
 router = APIRouter()
 MAX_PCM = 16000 * 2 * 30
@@ -55,6 +56,16 @@ def transcribe(pcm, language="en"):
     if not inference.acquire(blocking=False):
         raise HTTPException(429, "Voice service busy. Try again shortly.")
     try:
+        model = os.getenv("SILERO_ONNX_MODEL")
+        if model and os.getenv("VOICE_BACKEND") == "onnx":
+            try:
+                speech = has_speech(pcm, ROOT / model)
+            except Exception:
+                raise HTTPException(
+                    503, "Voice detector unavailable. Type your question instead."
+                ) from None
+            if not speech:
+                raise HTTPException(422, "No clear speech detected. Try again.")
         result = subprocess.run(args, input=payload, capture_output=True, timeout=45, check=True)
     except (OSError, subprocess.SubprocessError):
         raise HTTPException(503, "Transcription failed. Please type instead.") from None
