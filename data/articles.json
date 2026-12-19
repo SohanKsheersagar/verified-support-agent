@@ -1,0 +1,27 @@
+{
+  "RET-1": {
+    "title": "Return shipping costs",
+    "question": "Is return shipping always free?",
+    "answer": "Return shipping is free for defective, damaged or incorrect items. Otherwise we deduct a $7.95 label fee from the refund."
+  },
+  "CARE-1": {
+    "title": "Drying a rain jacket",
+    "question": "How should I dry my rain jacket?",
+    "answer": "Hang your rain jacket to air dry away from direct heat. Follow the care label."
+  },
+  "TRACK-1": {
+    "title": "Finding a tracking link",
+    "question": "Where is my tracking link?",
+    "answer": "After dispatch, open Orders and select the order to see its tracking link."
+  },
+  "GIFT-1": {
+    "title": "Gift wrapping availability",
+    "question": "Do you offer gift wrapping?",
+    "answer": "Gift wrapping is available for eligible products at checkout."
+  },
+  "PAY-1": {
+    "title": "Payment methods",
+    "question": "Which payment methods do you accept?",
+    "answer": "Checkout accepts cards and UPI. Available methods appear before you confirm payment."
+  }
+}

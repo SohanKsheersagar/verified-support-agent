@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+graphify-out/
+.planning/graphs/
+
+.local/
+*.sqlite3*
+models/
+
+node_modules/
+*.bundle

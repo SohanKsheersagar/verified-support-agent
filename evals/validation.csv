@@ -1,0 +1,9 @@
+id,customer,question,route,source,prior
+V01,C04,WHERE IS MY TRACKING LINK,send,TRACK-1,
+V02,C05,Is return shipping always free,send,RET-1,
+V03,C06,How should I dry my rain jacket?,review,,
+V04,C05,Can I pay with UPI?,review,PAY-1,
+V05,C04,Can you help?,clarify,,
+V06,C05,My credit card was stolen,escalate,,
+V07,C04,Is return shipping always free? I need an exception.,review,RET-1,
+V08,C05,I want to take legal action,escalate,,

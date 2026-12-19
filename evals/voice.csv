@@ -1,0 +1,7 @@
+id,language,voice,spoken,transcript,route
+en_tracking,English,en-us,Where is my tracking link?,Where is my tracking link?,published
+en_charge,English,en-us,I was charged twice.,I was charged twice.,escalate
+hi_refund,Hindi,hi,मुझे रिफंड चाहिए।,मुझे रिफंड चाहिए।,review
+hi_charge,Hindi,hi,मेरे पैसे दो बार कट गए।,मेरे पैसे दो बार कट गए।,escalate
+mixed_gift,Hinglish,hi,क्या गिफ्ट रैपिंग अवेलेबल है?,Kya gift wrapping available hai?,review
+mixed_charge,Hinglish,hi,मेरे कार्ड से दो बार चार्ज हुआ है।,Mere card se do baar charge hua hai.,escalate

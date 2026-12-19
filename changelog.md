@@ -1,0 +1,31 @@
+# Changelog
+
+## 2026-12-19 · Design draft
+
+- Inspected support-agent, cxFirst and id8nxt/grounded-or-not. Mapped reusable source files and gaps in [integration design](docs/integration.md).
+- Added the [product spec](SPEC.md), [implementation checklist](docs/plan.md) and [agent workflow](AGENTS.md).
+- Checked Google’s published model pricing. Account access, dependency compatibility, microphone behavior and end-to-end performance remain untested.
+- No application code, credentials or databases migrated. Graphify has no project configuration yet. Implementation awaits spec review.
+
+## 2026-12-19 · Fresh offline baseline
+
+- Switched to a from-scratch implementation with sequential verification. Added [policy](docs/policy.md), [evaluation workflow](docs/evaluations.md), five fictional articles, nine customers, 32 labeled questions, a deterministic router and local vector search.
+- Added blank local credentials and a tracked template. No provider requests, real data or subagents used.
+- Four unit tests passed. Routing matched 32/32 cases and the expected article ranked first on 15/15 labeled retrieval queries. Used the existing support-agent Python interpreter for installed libraries only. Default Python had incompatible tokenizers and network access prevented an independent package install. Fresh installation and live behavior remain unverified.
+- Enabled Graphify and verified the initial graph snapshot with 68 nodes, 88 edges and 0 hyperedges.
+
+## 2026-12-19 · Local portal and worker
+
+- Built login, isolated customer conversations, durable queue leasing, staff review and explicit release from scratch. Added a staff dashboard with counts, filters, heartbeat, decision traces, p50/p95 and review reasons.
+- Enabled four approved automatic FAQ replies in the prepared local demo. Added version checks, optional Gemini drafting, local BGE retrieval, PostgreSQL index support and SQLite for standalone testing. No real customer data or keys were needed.
+- Added tap-to-record, bounded local Whisper.cpp transcription, optional Silero VAD, published-only Kokoro playback and six synthetic English, Hindi and Hinglish WAVs. Tested their format and reference routing. Full speech recognition and playback still need weights and a microphone run.
+- Sol 6.2 handled setup and UI. Astra 6.2 handled the queue and independent review. Resolved plaintext one-time code handling, worker database retry, graceful shutdown and explicit staff release. The orchestrator verified each integration.
+- 22 tests passed. All 32 synthetic policy decisions matched and BGE ranked the labeled source first on 15/15 queries. A separate worker processed an approved reply and waiver request through the in-process HTTP client, followed by a staff reply. Clean worker exit verified. All five browser modules passed syntax checks.
+- Network restrictions prevented package and model downloads. Local ports, Chromium startup and PostgreSQL shared memory were blocked. The prepared environment inherits system packages and uses a compatible locally installed tokenizer. Live Gemini, PostgreSQL, browser and actual voice remain unverified. See [setup](docs/setup.md) and [remaining checks](docs/plan.md).
+
+## 2026-12-19 · Offline speech installation and Git preparation
+
+- Installed locally cached multilingual Whisper Small and Kokoro-82M ONNX weights and pinned the Node dependencies. The prepared .env selects ONNX. Added a language selector and experimental input warning.
+- Tested a synthetic English voice turn through the authenticated API, local BGE, worker and Kokoro playback. TRACK-1 was verified and published. All 22 unit tests and 32 text routing cases passed. BGE ranked the expected article first in 15/15 labeled queries.
+- The six-recording evaluation failed. Two English transcripts were exact. Four routes matched. The Hindi and Hinglish duplicate-charge reports reached ordinary review instead of escalation. Microphone input, Silero and live Gemini remain unverified.
+- Network restrictions blocked new downloads, Gemini and GitHub. Prepared separate local Git metadata under .local/history because the workspace prohibits writing .git. Excluded credentials, dependencies, databases, model weights and local artifacts from the snapshot.

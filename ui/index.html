@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trailhead Outfitters · Support</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/portal.js"></script>
+  <script type="module" src="/voice.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">▲</span> Trailhead Outfitters</div>
+    <div class="session"><span id="identity"></span><button type="button" id="logout" hidden>Sign out</button></div>
+  </header>
+  <main>
+    <p id="notice" role="status" hidden></p>
+    <section id="signin" class="welcome" aria-labelledby="signin-title">
+      <div class="landscape">
+        <div class="sun"></div><div class="ridge far"></div><div class="ridge near"></div>
+        <h1 id="signin-title">Help for the<br>trail ahead.</h1>
+      </div>
+      <form id="login">
+        <h2>Sign in to support</h2>
+        <label>Account ID<input name="account" autocomplete="username" maxlength="64" required></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+        <button class="primary">Sign in</button>
+      </form>
+    </section>
+    <section id="customer" class="workspace" hidden>
+      <aside>
+        <h2>Conversations</h2>
+        <button type="button" id="newThread">+ New conversation</button>
+        <nav id="threads" aria-label="Conversations"></nav>
+      </aside>
+      <section class="panel">
+        <h1>Customer support</h1>
+        <p id="threadRef" class="muted"></p>
+        <div id="timeline" role="log" aria-label="Conversation messages"></div>
+        <form id="compose" hidden>
+          <label for="message">Your message</label>
+          <textarea id="message" placeholder="Ask about returns, gear care, or tracking…" required maxlength="2000" rows="3"></textarea>
+          <label>Speech language<select id="voiceLanguage"><option value="en">English</option><option value="hi">Hindi / Hinglish (experimental)</option></select></label>
+          <p class="muted" id="languageWarning" hidden>Hindi and Hinglish recognition may miss urgent issues. Check every word. For duplicate charges or fraud, type the issue directly.</p>
+          <div class="actions">
+            <button type="button" id="mic">Use microphone</button>
+            <button type="button" id="stopAudio">Stop audio</button>
+            <button class="primary" id="send">Send message</button>
+          </div>
+          <span id="voiceStatus" role="status"></span>
+        </form>
+      </section>
+    </section>
+    <section id="staff" hidden>
+      <h1>Support desk</h1>
+      <div id="metrics" class="metrics" aria-label="Queue metrics"></div>
+      <div class="workspace">
+        <aside>
+          <h2>Queue</h2>
+          <label>Show<select id="filter"><option value="">All states</option><option value="escalate">Escalated</option><option value="review">In review</option><option value="queued">Queued</option><option value="running">Running</option><option value="published">Published</option></select></label>
+          <label>Channel<select id="channel"><option value="">All channels</option><option value="text">Text</option><option value="voice">Voice</option></select></label>
+          <label>Received<select id="age"><option value="">Any time</option><option value="3600">Last hour</option><option value="86400">Last day</option></select></label>
+          <label>Search<input id="query" type="search" placeholder="Thread, account or topic"></label>
+          <nav id="queue" aria-label="Support queue"></nav>
+        </aside>
+        <section class="panel" id="turnDetail" aria-label="Turn details">
+          <h2>Select a turn</h2>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,52 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Depends, HTTPException
+from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from app import auth, threads, admin, voice
+from app.engine import catalog, approved, version
+from app.db import ROOT, initialize
+
+
+@asynccontextmanager
+async def lifespan(app):
+    initialize()
+    yield
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    if request.method != "GET":
+        origin = request.headers.get("origin")
+        if origin and origin != str(request.base_url).rstrip("/"):
+            return JSONResponse({"detail": "Invalid origin"}, 403)
+        if request.headers.get("x-support") != "1":
+            return JSONResponse({"detail": "Missing application header"}, 403)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@app.get("/articles/{key}", response_class=PlainTextResponse)
+def article(key: str, user=Depends(auth.current)):
+    item = catalog().get(key)
+    if not item or approved().get(key) != version(item):
+        raise HTTPException(404, "Source unavailable")
+    return item["title"] + "\n\n" + item["answer"]
+
+
+app.include_router(admin.router)
+app.include_router(voice.router)
+app.include_router(auth.router)
+app.include_router(threads.router)
+app.mount("/", StaticFiles(directory=ROOT / "ui", html=True))

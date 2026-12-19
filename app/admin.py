@@ -1,0 +1,115 @@
+import json
+import math
+import time
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from app.auth import staff
+from app.db import transaction
+from app.threads import SECRET
+
+router = APIRouter(prefix="/admin")
+
+
+@router.get("/queue")
+def queue(user=Depends(staff)):
+    with transaction() as db:
+        rows = db.all("""SELECT t.id,t.question,t.thread_id,t.state,t.created,t.channel,t.reason,
+                         h.customer_id,t.finished,t.trace,t.reviewer FROM turns t JOIN threads h ON t.thread_id=h.id
+                         ORDER BY CASE t.state WHEN 'escalate' THEN 0 WHEN 'review' THEN 1
+                         WHEN 'running' THEN 2 WHEN 'queued' THEN 3 ELSE 4 END, t.created DESC""")
+        worker = db.one("SELECT updated FROM heartbeat WHERE id='worker'")
+    counts = {}
+    checked = verified = handoffs = 0
+    for row in rows:
+        trace = json.loads(row.pop("trace"))
+        checked += "verified" in trace
+        verified += trace.get("verified") is True
+        handoffs += row.pop("reviewer") is not None or row["state"] in ("review", "escalate")
+        counts[row["state"]] = counts.get(row["state"], 0) + 1
+    latencies = sorted((row["finished"] - row["created"]) * 1000 for row in rows if row["finished"])
+
+    def percentile(p):
+        return round(latencies[math.ceil(len(latencies) * p) - 1]) if latencies else None
+
+    return dict(
+        turns=rows,
+        counts=counts,
+        heartbeat=worker and worker["updated"],
+        verified=verified,
+        checked=checked,
+        handoffs=handoffs,
+        decided=len(latencies),
+        oldest_wait_s=round(
+            max((time.time() - r["created"] for r in rows if r["state"] == "queued"), default=0)
+        ),
+        p95_ms=percentile(0.95),
+        p50_ms=percentile(0.5),
+    )
+
+
+@router.get("/turns/{key}")
+def detail(key: str, user=Depends(staff)):
+    with transaction() as db:
+        row = db.one(
+            "SELECT t.*,h.customer_id FROM turns t JOIN threads h ON t.thread_id=h.id WHERE t.id=?",
+            (key,),
+        )
+        if not row:
+            raise HTTPException(404, "Unknown turn")
+        row.pop("lease")
+        row["trace"] = json.loads(row["trace"])
+        row["history"] = db.all(
+            """SELECT question,state,reply,created FROM turns
+                                   WHERE thread_id=? ORDER BY created""",
+            (row["thread_id"],),
+        )
+    return row
+
+
+class Review(BaseModel):
+    release: bool = False
+    revision: int
+    reply: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+@router.post("/turns/{key}/review")
+def review(key: str, data: Review, user=Depends(staff)):
+    if (
+        not data.reply.strip()
+        or not data.reason.strip()
+        or SECRET.search(data.reply + " " + data.reason)
+    ):
+        raise HTTPException(422, "Enter a reply and review reason without sensitive credentials")
+    with transaction(write=True) as db:
+        lock = " FOR UPDATE" if db.postgres else ""
+        turn = db.one("SELECT thread_id FROM turns WHERE id=?", (key,))
+        if not turn:
+            raise HTTPException(404, "Unknown turn")
+        thread_id = turn["thread_id"]
+        db.one("SELECT id FROM threads WHERE id=?" + lock, (thread_id,))
+        row = db.one("SELECT * FROM turns WHERE id=?" + lock, (key,))
+        if row["revision"] != data.revision or row["state"] not in ("review", "escalate"):
+            raise HTTPException(409, "Decision has changed")
+        trace = json.loads(row["trace"])
+        trace.update(
+            release_requested=data.release,
+            human_decision=data.reason,
+            reviewed_at=time.time(),
+            initial_route=row["state"],
+        )
+        db.execute(
+            """UPDATE turns SET state='published',reviewer=?,reply=?,revision=revision+1,
+                      trace=? WHERE id=?""",
+            (user["id"], data.reply.strip(), json.dumps(trace), key),
+        )
+        pending = db.one(
+            """SELECT id FROM turns WHERE thread_id=? AND state!='published'""", (thread_id,)
+        )
+        if data.release and pending:
+            raise HTTPException(409, "Other turns are pending. Keep the thread with staff.")
+        if data.release:
+            db.execute("UPDATE threads SET ownership='' WHERE id=?", (thread_id,))
+    return {"state": "published"}

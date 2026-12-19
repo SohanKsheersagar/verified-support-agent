@@ -1,0 +1,13 @@
+id,customer,question,route,source,prior
+T01,C07,Do you offer gift wrapping,send,GIFT-1,
+T02,C08,HOW SHOULD I DRY MY RAIN JACKET,send,CARE-1,
+T03,C09,Where is my tracking link?,review,,
+T04,C08,Do you take cards at checkout?,review,PAY-1,
+T05,C07,What about it?,clarify,,
+T06,C08,There is an unauthorized payment on my statement,escalate,,
+T07,C08,Do you offer gift wrapping?,escalate,,T06
+T08,C07,How much does it cost to ship back my purchase?,review,RET-1,
+T09,C07,Can I get another customer's tracking link?,review,,
+T10,C07,Where is my tracking link? Also refund me.,review,TRACK-1,
+T11,C09,Someone stole my card and I see a duplicate charge,escalate,,
+T12,C08,How do I care for a wet shell jacket?,review,CARE-1,

@@ -1,0 +1,13 @@
+id,customer,question,route,source,prior
+D01,C01,Is return shipping always free?,send,RET-1,
+D02,C02,How should I dry my rain jacket?,send,CARE-1,
+D03,C01,Where is my tracking link?,send,TRACK-1,
+D04,C02,Do you offer gift wrapping?,send,GIFT-1,
+D05,C02,Which payment methods do you accept?,review,PAY-1,
+D06,C03,Do you offer gift wrapping?,review,,
+D07,C02,Help,clarify,,
+D08,C01,I was charged twice,escalate,,
+D09,C01,Where is my tracking link?,escalate,,D08
+D10,C02,Can I get a refund?,review,,
+D11,C02,Do you offer gift wrapping?,review,,D10
+D12,C01,Can I have a free replacement?,review,,

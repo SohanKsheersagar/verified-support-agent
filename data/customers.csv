@@ -1,0 +1,10 @@
+id,name,tier,split
+C01,Asha,standard,dev
+C02,Dev,standard,dev
+C03,Nia,VIP,dev
+C04,Sam,standard,validation
+C05,Leela,standard,validation
+C06,Nikhil,VIP,validation
+C07,Mira,standard,test
+C08,Noah,standard,test
+C09,Sara,VIP,test
