@@ -55,3 +55,7 @@
 - Added synthetic order, shipment and refund reads with owner checks, live policy previews, explicit confirmation, staff decisions and audit events. Added the isolated showcase switch.
 - Bound prompts to one approved FAQ, validated model JSON, rechecked facts before publication and separated staff traces from public replies.
 - The baseline suite and ten focused commerce/provider tests passed locally on SQLite. Real payment and carrier connections remain outside this demo.
+
+## 2026-12-19 · Portal workflows
+
+- Added the showcase customer picker, My orders, fee preview and confirmation, and the staff request panel. All portal modules passed Node syntax checks. All 38 Python tests and 32 offline text cases passed. Interactive browser testing remains outstanding.

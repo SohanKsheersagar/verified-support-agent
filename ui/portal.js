@@ -1,3 +1,4 @@
+import { picker, refreshCommerce } from './commerce.js';
 import { api, find, notice, stopVoice } from './common.js';
 import { enableCustomer, refreshCustomer } from './customer.js';
 import { clearStaff, refreshStaff } from './staff.js';
@@ -12,6 +13,7 @@ function show(user) {
   role = user?.role;
   enableCustomer(role === 'customer');
   clearStaff();
+  refreshCommerce(role);
   for (const [id, visible] of [
     ['signin', !user], ['logout', !!user], ['customer', role === 'customer'], ['staff', role === 'staff'],
   ]) find(id).hidden = !visible;
@@ -80,3 +82,5 @@ api('/me').then((user) => {
 }).catch((error) => {
   if (starting === generation && error.status !== 401) notice(error.message);
 });
+
+picker(show);

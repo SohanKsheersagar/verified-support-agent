@@ -86,3 +86,10 @@ pre { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background:
 }
 
 input[type=checkbox] { width:auto; display:inline; margin-left:.6rem; }
+#demoProfiles, .commerce details { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+#demoProfiles strong { width: 100%; }
+.commerce { background: var(--paper); border-radius: .75rem; padding: 1rem; margin-bottom: 1rem; }
+.commerce summary { font-weight: 650; cursor: pointer; }
+.commerce button { margin: .65rem .45rem 0 0; }
+.orderFields { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(12rem,100%),1fr)); }
+.orderFields select { max-width: 100%; }

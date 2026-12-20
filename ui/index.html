@@ -25,6 +25,7 @@
         <label>Account ID<input name="account" autocomplete="username" maxlength="64" required></label>
         <label>Password<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
         <button class="primary">Sign in</button>
+        <div id="demoProfiles" class="actions" hidden></div>
       </form>
     </section>
     <section id="customer" class="workspace" hidden>
@@ -35,6 +36,10 @@
       </aside>
       <section class="panel">
         <h1>Customer support</h1>
+        <details class="commerce"><summary>My orders &amp; returns</summary>
+          <p>Choose an item to check your options. You can also ask in chat using the order number.</p>
+          <div id="myOrders"></div>
+        </details>
         <p id="threadRef" class="muted"></p>
         <div id="timeline" role="log" aria-label="Conversation messages"></div>
         <form id="compose" hidden>
@@ -53,6 +58,7 @@
     </section>
     <section id="staff" hidden>
       <h1>Support desk</h1>
+      <details class="commerce"><summary>Order requests &amp; refund approvals</summary><div id="requests"></div></details>
       <div id="metrics" class="metrics" aria-label="Queue metrics"></div>
       <div class="workspace">
         <aside>

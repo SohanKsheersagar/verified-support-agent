@@ -57,8 +57,8 @@ async function refreshHistory() {
       content.append(reply);
     } else {
       const status = {
-        review: 'Your message is with the support team.',
-        escalate: 'Your message is with the priority support team.',
+        review: 'I’ve passed your question to our team so they can check the details.',
+        escalate: 'I’ve flagged this for priority review. Please keep passwords and card details out of chat.',
         failed: 'Processing failed. Please try again.',
       }[turn.state] || 'Working on your message…';
       content.append(bubble('Conversation status', status));
