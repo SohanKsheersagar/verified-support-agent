@@ -18,13 +18,19 @@ def load_encoder():
     return encoder
 
 
+@lru_cache(maxsize=4)
+def approved_vectors(documents, model, revision):
+    index = load_encoder().encode(list(documents), normalize_embeddings=True)
+    if index.shape != (len(documents), 384):
+        raise ValueError("Unexpected embedding dimensions")
+    return index
+
+
 def search(articles, questions):
     encoder = load_encoder()
     keys = list(articles)
     documents = [a["title"] + "\n" + a["answer"] for a in articles.values()]
-    index = encoder.encode(documents, normalize_embeddings=True)
-    if index.shape[1] != 384:
-        raise ValueError("Unexpected embedding dimensions")
+    index = approved_vectors(tuple(documents), MODEL, REVISION)
     queries = encoder.encode([PREFIX + q for q in questions], normalize_embeddings=True)
     return [[keys[i] for i in row.argsort()[::-1][:3]] for row in queries @ index.T]
 

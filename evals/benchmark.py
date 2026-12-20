@@ -99,6 +99,7 @@ if __name__ == "__main__":
         LLM_PROVIDER="offline",
         AUTO_REPLY="true",
         AUTO_MANUALS="true",
+        MANUAL_READER="true",
         USE_PGVECTOR="false",
         HF_HUB_OFFLINE="1",
     ):

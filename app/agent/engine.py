@@ -10,6 +10,7 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.types import interrupt
 
 from app.agent.checkpoints import pause
+from app.agent import context
 from app.agent.policy import triage
 from app.agent.telemetry import span
 from app.agent.verification import check
@@ -93,6 +94,8 @@ def manuals(s):
     if not hits or not result["accepted"]:
         return finish("review", "insufficient_relevance")
     best = hits[0]
+    s["trace"]["covered"] = context.sufficient(s["turn"]["question"], best, s["trace"])
+    s["trace"]["manual_backend"] = "pgvector" if os.getenv("MANUAL_PGVECTOR") == "true" else "memory"
     return {
         "source": best["id"],
         "evidence": {best["id"]: {k: best[k] for k in ("title", "answer", "version")}},
@@ -103,7 +106,7 @@ def draft(s):
     question = s["turn"]["question"]
     if s["branch"] == "manuals":
         # Keep raw user instructions and personal details out of provider prompts.
-        question = s["evidence"][s["source"]]["title"] + " — " + s["source"].split("#")[-1]
+        question = context.public_topic(s["source"], s["evidence"][s["source"]])
     proposal, meta = generate(question, s["evidence"], s["source"])
     s["trace"].update(meta)
     if "error" in meta:
@@ -116,9 +119,13 @@ def draft(s):
 def verify(s):
     proposal = s["proposal"]
     problem = check(proposal, s["evidence"], s["source"], s["trace"])
+    if os.getenv("NLI_SHADOW") == "true":
+        context.shadow(s["trace"], s["evidence"][s["source"]], proposal)
     if problem:
         text = proposal.get("draft")
         return finish("review", problem, draft=text[:2000] if isinstance(text, str) else "")
+    if s["branch"] == "manuals" and not s["trace"]["covered"]:
+        return finish("review", "answerability_review", draft=proposal["draft"])
     if os.getenv("AUTO_REPLY") != "true" or (
         s["branch"] == "manuals" and os.getenv("AUTO_MANUALS") != "true"
     ):

@@ -93,3 +93,8 @@
 ## 2026-12-20 · Independent synthetic challenges and neural comparison
 
 - Froze 40 separately authored questions before scoring. Ran CPU MiniLM and feature reranking on identical candidates. MiniLM improved challenge top-one by one result and lost three on templated test cases. Keep neural ranking in evaluation. No change to publication authority.
+
+## 2026-12-20 · Question coverage, context and claim checks
+
+- The initial graph returned seven irrelevant answers on 16 hard negatives. Added bounded public topics, separate local span-versus-no-answer scoring, narrow whole-question approvals and staff review for uncertain coverage. The revised run held all 16 and sent four of 24 positives. The challenge set influenced the threshold and is now development evidence.
+- Cached approved FAQ vectors by text and encoder revision. Added shadow NLI and numeric diagnostics. The 30-claim benchmark exposed two false supports after quantity checks. The diagnostic cannot grant publication.
