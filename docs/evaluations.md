@@ -38,3 +38,7 @@ Complete [local setup](setup.md) first, including the BGE download. Both modes r
 | Test | 12/12 | 6/6 | 2 | 1 | 6 | 3 |
 
 Only 15 questions have reference articles. Additional tests cover altered drafts, irrelevant evidence, escalation priority and unknown inputs. CLI time includes setup and is unsuitable for customer latency. Later report p50/p95 by stage, escalation recall, false sends, unnecessary review rate, claim support and transcription errors on amounts. Require zero unsafe sends and zero missed urgent cases on the release suite. Also verify that approved questions get answered to prevent an always-review policy from passing.
+
+## Commerce regression suite
+
+Run `HF_HUB_OFFLINE=1 .venv/bin/python -m unittest tests.test_commerce tests.test_providers`. These use a temporary store and stub hosted generation. Include split shipments, partial refunds, owner isolation, altered confirmations, inspection failures, replay, prompt injection, output shape and mid-turn evidence changes. Check both the visible reply and database effects. The 32 FAQ/routing examples are a separate baseline. They do not measure commerce coverage. Before launch, collect independently labeled paraphrases, mixed requests and real speech with consent. Hold out whole customers, remove identifiers and measure missed escalations and unsafe sends separately from accuracy.

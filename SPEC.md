@@ -6,6 +6,12 @@
 
 Start with the [routing policy](docs/policy.md) and [evaluation workflow](docs/evaluations.md). Read the [integration design](docs/integration.md) for source files, contracts and failure handling. The [build checklist](docs/plan.md) defines the order and acceptance tests. Edit this file first when changing scope.
 
+## Commerce release
+
+Read the [store specification, policy, sample orders and release gates](docs/commerce.md). The local worker can check shipment status, refund status and return eligibility against the signed-in customer’s records. For writes the customer opens My orders, previews the terms and confirms. Only an eligible return can open without staff review. Staff inspect returns, approve simulated refunds and resolve exceptions. The model cannot execute transactions.
+
+Customer wording should identify the item, explain the result and give one useful next step. Preserve exact amounts and dates. Keep internal policy text, prompts and draft decisions in staff views. The proposed membership windows are 30, 45 and 60 days from delivery for Standard, Plus and Summit.
+
 ## What the first demo should prove
 
 1. A signed-in customer asks “Is return shipping always free?” by microphone.
@@ -20,8 +26,8 @@ Start with the [routing policy](docs/policy.md) and [evaluation workflow](docs/e
 | Question | Proposed first release | Consequence |
 |---|---|---|
 | What counts as a call? | English, Hindi and Hinglish browser input tests with tap to speak, transcript, stop playback and text fallback | Real phone numbers and inbound telephone routing require a separate integration. |
-| Which drafting provider? | Offline by default. [Gemini or OpenAI-compatible](docs/choices.md) adapters are optional. Use local Whisper Small via ONNX, with whisper.cpp available as an alternative. | No transcription API key. Kokoro output remains English. |
-| What may be published automatically? | Current, public, low-risk policy answers that pass every check | The local demo enables four versioned FAQ blocks. Ambiguous, personalized and sensitive requests go to staff. |
+| Which drafting provider? | Offline by default. [Gemini, LangChain or OpenAI-compatible](docs/choices.md) adapters are optional. Use local Whisper Small via ONNX, with whisper.cpp available as an alternative. | No transcription API key. Kokoro output remains English. |
+| What may be published automatically? | Four verified public FAQs and scoped store reads in the demo | Ambiguity prompts clarification or review. Failed refunds go to staff. |
 | Which business data? | Fresh synthetic customers, tickets and policies | Keep CX First’s separate store, currency, customers and simulated actions out of this dataset. |
 | Who operates it? | Implement a staff role for the admin console | One organization, no self-service staff signup. Customers can read only their own threads. |
 | Where does it run? | Local SQLite demo with optional PostgreSQL and pgvector | Local embeddings and Kokoro need model downloads, memory and CPU. Benchmark on the target machine. |
@@ -31,7 +37,7 @@ Start with the [routing policy](docs/policy.md) and [evaluation workflow](docs/e
 - **Conversation** — Login, create or reopen a thread, see history and pending status, send one turn at a time, and recover after refresh. A voice transcript becomes one ordinary message. Ignore partial transcripts for answering.
 - **Knowledge** — Retrieve versioned public passages. Conversation history can resolve references but cannot establish facts. Show article titles and source links beside verified answers. Preserve eligibility, exclusions, units and timing. Ask a specific clarifying question when a required detail is missing.
 - **Verification** — Check the complete answer before display or synthesis. Missing support for even one claim blocks the whole answer. A match establishes textual support only. It cannot establish relevance, policy precedence or account eligibility by itself.
-- **Handoff** — Route legal, VIP, account-specific, disputed, unsupported and action requests to a durable staff queue. Acknowledge only a saved handoff. No automatic refunds, replacements, account changes or other side effects. Staff own the thread until they close or release it.
+- **Handoff** — Route legal, VIP, disputed, unsupported and action requests to a durable staff queue. Acknowledge only a saved handoff. No automatic refunds, replacements, account changes or other side effects. Staff own the thread until they close or release it.
 - **Admin** — Show waiting, running, failed, completed and review counts, oldest wait and worker heartbeat. Filter by time, status, channel and thread. Open a timeline with stage durations, model, retrieved sources, claim verdicts, errors, retries and final disposition. Show p50/p95 latency, verification pass rate and handoff rate with sample counts. Distinguish operational retries from human decisions.
 - **Voice** — Indicate listening, processing and speaking. Stop cancels capture or playback immediately. A denied microphone or speech failure leaves text usable. A new turn stops old audio. Do not automatically play historical messages.
 - **Free API use** — Use a dedicated project with billing disabled and verify free access for the drafting model before live testing. Set request limits and timeouts. No automatic paid fallback. Without credentials use fixtures explicitly labeled as demo data, or offer staff help in live mode.

@@ -12,6 +12,8 @@ The demo starts a worker and Uvicorn on 127.0.0.1 port 8000. Run it in a local t
 
 The prepared local .env enables **AUTO_REPLY=true** for four approved fictional FAQs and **USE_EMBEDDINGS=true**. The portable template defaults both to false. With vector retrieval off the worker supplies the whole approved catalog. The semantic intent classifier separately requires the local BGE model. If it is unavailable, unrecognized messages go to staff and urgent classification is degraded. With automatic publication off, substantive replies go to staff. Restart the app after configuration changes.
 
+Run `.venv/bin/python -m app.demo --showcase` for the offline profile picker. It selects .local/showcase.sqlite3 and enables scoped store replies. Normal mode uses password login and the configured database. Never run demo provisioning against production. See the [store walkthrough](commerce.md).
+
 ## Required local intent model and optional vector retrieval
 
 Install these packages and cache the pinned BGE weights once while online.

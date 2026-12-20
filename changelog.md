@@ -64,3 +64,7 @@
 
 - Preserved exception fees, added inspection and refund declines, held failed refunds for review and limited non-audio request sizes. Added staff counters for open requests, store lookups, malformed drafts and reported input tokens.
 - Passed 40 tests with local models and syntax checks for each portal module. The counters cover stored decisions and cannot reconstruct every retry.
+
+## 2026-12-19 · Commerce specification
+
+- Recorded the proposed tier windows, customer and staff walkthroughs, policy and confirmation rules, adapter choices, prompt estimate and production release gates. Refreshed the local Graphify index and checked repository links.

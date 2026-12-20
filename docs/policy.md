@@ -1,4 +1,4 @@
-# Support policy v2 · fictional store
+# Support policy v3 · fictional store
 
 Applies to text and final speech transcripts. The worker publishes eligible answers in the fictional local demo. No money movement occurs. Production automatic replies stay disabled until approval.
 
@@ -6,18 +6,19 @@ Applies to text and final speech transcripts. The worker publishes eligible answ
 |---|---|---|
 | 1 | Suspected fraud, duplicate or unauthorized charge, stolen card, sensitive payment credentials or legal threat | **Escalate** immediately to a restricted priority queue. Flag and suppress the draft. Never repeat credentials. |
 | 2 | Existing staff ownership | Preserve the escalation or review on follow-ups. A new urgent signal can raise priority. |
-| 3 | VIP, payment methods, billing issues, refunds, disputed account details, exceptions or actions | **Review** before answering. Flag the reason for staff. Never approve refunds, change an account or request card secrets. |
+| 3 | VIP, payment methods, billing issues, refund actions or failed refunds, disputed account details, exceptions or actions | **Review** before answering. Flag the reason for staff. Never approve refunds, change an account or request card secrets. |
 | 4 | Missing topic | **Clarify** using a fixed question. Never guess a financial or account detail. |
 | 5 | Approved low-risk FAQ with the matching public evidence | **Send** the complete approved answer. General return shipping terms are allowed. A specific refund request requires review. |
-| 6 | Anything else, including incomplete evidence, uncertain intent, unrecognized phrasing or conflicting information | **Review** with a reason. Absence of a flag alone cannot authorize a send. |
+| 6 | Read-only order, return eligibility or refund status | Consult [scoped store records](commerce.md). Recheck before sending. Require AUTO_REPLY=true. |
+| 7 | Anything else, including incomplete evidence, uncertain intent, unrecognized phrasing or conflicting information | **Review** with a reason. Absence of a flag alone cannot authorize a send. |
 
 The [article catalog](../data/articles.json) defines the approved wording. Only RET-1, CARE-1, TRACK-1 and GIFT-1 are eligible. PAY-1 is for staff. The policy checks the entire normalized question against the approved version. A partial match or extra request cannot authorize an answer.
 
 ## How routing works
 
-For noncanonical requests the local [classifier](../app/agent/intent.py) embeds the complete message and compares it to [labeled sentences](../data/intent_examples.json) using the cached BGE encoder. It takes the highest cosine similarity in each category. No support-topic keyword patterns are evaluated. [Credential redaction](../app/privacy.py) still uses patterns before storage. A redacted input is escalated.
+For noncanonical requests the local [classifier](../app/agent/intent.py) embeds the message after isolating structured order references and compares it to [labeled sentences](../data/intent_examples.json) using the cached BGE encoder. It takes the highest cosine similarity in each category. No support-topic keyword patterns are evaluated. [Credential redaction](../app/privacy.py) still uses patterns before storage. A redacted input is escalated.
 
-The current experimental cutoffs are 0.74 for urgent, 0.75 for payments and 0.78 for a clarification with a minimum 0.05 lead over the runner-up. A category must rank first. These are heuristic similarities, not probabilities. A message below threshold, a missing classifier or an unfamiliar topic goes to review. The trace records the disposition and similarity without storing the example text. A new urgent signal can override ordinary staff review. Exact FAQ approval remains subject to staff ownership and VIP rules.
+The current experimental cutoffs are 0.74 for urgent, 0.75 for payments and 0.78 for a clarification with a minimum 0.05 lead over the runner-up. Store reads require 0.79 and a 0.02 lead. A category must rank first. These are heuristic similarities, not probabilities. A message below threshold, a missing classifier or an unfamiliar topic goes to review. The trace records the disposition and similarity without storing the example text. A new urgent signal can override ordinary staff review. Exact FAQ approval remains subject to staff ownership and VIP rules.
 
 Only approved FAQ candidates can reach a drafting provider. A failed provider or an incorrect citation cannot broaden automatic publication. NLI is a candidate for future comparison. See [model choices](choices.md).
 

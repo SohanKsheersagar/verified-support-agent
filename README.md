@@ -1,15 +1,16 @@
 # Trailhead Outfitters · Support
 
-Local synthetic support demo. The customer portal and staff console share one login page. A background worker processes each question. The default offline mode uses approved answers. Optional drafting supports Gemini and OpenAI-compatible endpoints.
+Local synthetic support demo. The customer portal and staff console share one login page. A background worker processes each question. The default offline mode uses approved answers. Optional drafting supports Gemini, LangChain and OpenAI-compatible endpoints.
 
 ## What the launcher does
 
-`app.demo` seeds only missing local accounts, launches the SQL queue worker and starts FastAPI. It preserves existing threads and passwords. The fixtures under evals/ are used only for tests. See [architecture, provider selection and tradeoffs](docs/choices.md).
+`app.demo` seeds missing local accounts and orders, launches the SQL queue worker and starts FastAPI. It preserves existing threads and passwords. The fixtures under evals/ are used only for tests. See [architecture, provider selection and tradeoffs](docs/choices.md).
 
 | Directory | Responsibility |
 |---|---|
 | app/api | Authentication, customer conversations, staff review and voice endpoints |
 | app/agent | Semantic intent classification, policy, orchestration and evidence checks |
+| app/commerce | Store connector, status lookups, eligibility and confirmed actions |
 | app/llm | Provider selection, common draft contract and API adapters |
 | app/knowledge | Approved articles, local embeddings and optional pgvector indexing |
 | app/speech | Local transcription, voice activity detection and synthesis |
@@ -23,6 +24,8 @@ cd /Users/sohan/Documents/support
 .venv/bin/python -m app.demo
 ```
 
+For the customer picker, **use `.venv/bin/python -m app.demo --showcase` instead**. This uses a separate local database. Choose Asha and ask “Where is my order TH-1001?” Then open My orders & returns. See [the walkthrough and policy spec](docs/commerce.md) for partial refunds, staff approvals and all four profiles.
+
 The prepared workspace uses local Silero VAD, Whisper and Kokoro. Tap Finish to end a recording and check the transcript before sending. Use English for the demo. Hindi and Hinglish transcripts were unreliable in synthetic tests. See [voice setup](docs/setup.md) when installing from a clone.
 
 Open [the local portal](http://127.0.0.1:8000). On first launch the terminal prints randomly generated passwords for the fictional customers and admin. Save them locally. Use two browser profiles or a private window for simultaneous sessions. Stop with Ctrl+C.
@@ -34,4 +37,4 @@ Open [the local portal](http://127.0.0.1:8000). On first launch the terminal pri
 
 [Setup and voice installation](docs/setup.md) · [Specification](SPEC.md) · [Policy](docs/policy.md) · [Evaluation guide](docs/evaluations.md) · [Phase status](docs/plan.md) · [Changelog](changelog.md)
 
-This is a loopback-only demo. Use synthetic data. The app does not process payments, perform commerce actions or place telephone calls.
+This is a loopback-only demo. Use synthetic data. Orders and return requests persist locally. Payments, shipping changes and telephone calls are simulated or outside the demo.

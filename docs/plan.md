@@ -24,7 +24,8 @@ The orchestrator owns scope, checks the diff, runs the listed tests and records 
 - Phase 4 passes local BGE and versioned full-answer checks. The stricter full-block rule limits automatic paraphrases. Provider switching and credentials were tested with mocks. Hosted inference and pgvector still need live checks.
 - Phase 5 includes login, counts, state filtering, heartbeat, traces and human review. Thread, time and channel filters are implemented. Browser interaction, long-term metrics and retention are open.
 - Phase 6 includes microphone controls, Whisper transport, optional Silero processing, Kokoro playback and six test recordings. ONNX Whisper Small and Kokoro are installed locally. English recording-to-reply passed in process. Silero recognized all six recordings and rejected silence and a low-level noise fixture. Hindi and Hinglish accuracy and browser microphone tests remain open.
-- Phase 7 remains open. Only four approved FAQ topics may auto-publish in the fictional demo.
+- Phase 7 remains open. The demo allows four verified FAQs and scoped store reads.
+- Commerce phases 1–3 cover authenticated store reads, preview and confirmation, and audited staff decisions. SQLite tests pass. Phase 4 requires browser acceptance and review of the [release gates](commerce.md). Phase 5 would integrate external commerce services after authorization.
 
 ## Acceptance scenarios
 

@@ -14,6 +14,8 @@ The [offline baseline](evaluations.md) is the first executable slice. Everything
 
 ## Runtime
 
+For the implemented commerce API, state transitions and connector boundaries see [commerce](commerce.md). The store path bypasses FAQ retrieval and model generation.
+
 See [implemented architecture](choices.md) for the current Python workflow and provider interfaces. The diagram includes planned deployment components.
 
 ```text
