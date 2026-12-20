@@ -72,3 +72,7 @@
 ## 2026-12-20 · Knowledge and relevance labels
 
 - Generated 250 products, eight guides, two exclusion controls and 116 retrieval questions. Both corpus tests passed. Shared templates limit external validity.
+
+## 2026-12-20 · Hybrid retrieval
+
+- Added digest-approved section ingestion, local BGE vectors, lexical BM25, reciprocal rank fusion, entity-aware reranking and abstention. Three focused tests passed. The local vector cache is per worker.
