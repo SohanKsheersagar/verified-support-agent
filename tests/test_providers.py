@@ -71,3 +71,17 @@ class ProviderTests(unittest.TestCase):
             result = evaluate(self.turn)
             self.assertEqual((result["state"], result["reason"]), ("review", "provider_configuration"))
         post.assert_not_called()
+
+    @patch("app.llm.langchain_chat.invoke")
+    def test_langchain_single_source_and_usage(self, invoke):
+        os.environ.update(LLM_PROVIDER="langchain", LLM_MODEL="openai:test")
+        invoke.return_value = (json.dumps(self.proposal), 117, 83)
+        result = evaluate(self.turn)
+        self.assertEqual(result["state"], "published")
+        self.assertEqual(result["trace"]["input_tokens"], 83)
+        model, prompt = invoke.call_args.args
+        self.assertEqual(model, "openai:test")
+        self.assertNotIn("RET-1", prompt)
+        self.assertNotIn("CARE-1", prompt)
+        self.assertEqual(prompt.count(self.turn["question"]), 1)
+        self.assertIn(self.proposal["draft"], prompt)

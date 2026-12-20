@@ -25,4 +25,5 @@ def parse(body):
     return (
         body["candidates"][0]["content"]["parts"][0]["text"],
         body.get("usageMetadata", {}).get("totalTokenCount"),
+        body.get("usageMetadata", {}).get("promptTokenCount"),
     )

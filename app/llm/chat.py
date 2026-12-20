@@ -25,4 +25,9 @@ def request(model, prompt):
 
 
 def parse(body):
-    return body["choices"][0]["message"]["content"], body.get("usage", {}).get("total_tokens")
+    usage = body.get("usage") or {}
+    return (
+        body["choices"][0]["message"]["content"],
+        usage.get("total_tokens"),
+        usage.get("prompt_tokens"),
+    )

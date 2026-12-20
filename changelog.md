@@ -44,3 +44,8 @@
 - Added offline, Gemini and OpenAI-compatible provider selection. Kept the local profile offline. Provider tests used mock HTTP responses and checked key isolation, configuration errors and rejected evidence.
 - Verified 31 tests, 32/32 synthetic text decisions and 15/15 labeled retrieval rankings. The in-process portal and separate worker completed recorded speech, staff escalation and reply. Repeated demo seeding preserved credentials and created no conversations. The largest handwritten file had 175 lines.
 - Speech results were 2/6 exact transcripts and 5/6 expected routes. A misheard Hindi refund went to urgent review. Thresholds are provisional and the test examples were visible during development. No live LLM, browser or PostgreSQL verification.
+
+## 2026-12-19 · Drafting gateway and prompt size
+
+- Added optional LangChain chat model initialization behind the existing gateway. Kept native Gemini, OpenAI-compatible and offline modes. Added separate provider input usage when reported.
+- Sent only the selected source, its full answer, version and one question. The four existing FAQ prompt bodies dropped from 1,329 to 461 tokens with o200k_base and local top-three retrieval. Excludes provider envelopes and output. Six provider tests passed. Initialized a real LangChain OpenAI client with mocked invocation. No hosted requests.
