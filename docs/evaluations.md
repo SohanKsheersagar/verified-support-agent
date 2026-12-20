@@ -49,7 +49,7 @@ Run `HF_HUB_OFFLINE=1 .venv/bin/python -m unittest tests.test_commerce tests.tes
 
 ## Continuous evaluation
 
-The [workflow](../.github/workflows/evaluate.yml) runs on main pushes, pull requests and manual dispatch. It prepares the public CPU encoder, then runs unit tests and the [offline gates](../evals/ci.py) with hosted inference disabled. It also checks UI syntax and Compose configuration.
+The [workflow](../.github/workflows/evaluation.yml) runs on main pushes, pull requests and manual dispatch. It prepares the public CPU encoder, then runs unit tests and the [offline gates](../evals/ci.py) with hosted inference disabled. It also checks UI syntax and Compose configuration.
 
 ~~~sh
 HF_HUB_OFFLINE=1 LLM_PROVIDER=offline .venv/bin/python -m unittest
