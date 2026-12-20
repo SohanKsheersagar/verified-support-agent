@@ -1,5 +1,6 @@
 """Apply publication and ownership rules to local semantic decisions."""
 
+import re
 from dataclasses import dataclass
 
 from app.agent.intent import classify
@@ -37,6 +38,21 @@ def triage(text, customer, public, prior=""):
     intent = None if matches else classify(question_only(text) or text)
     if intent and intent.label == "urgent":
         return Decision("escalate", "urgent", similarity=intent.similarity)
+    # A product name can dominate an additional, higher-risk request.
+    if intent:
+        clauses = [
+            p.strip()
+            for p in re.split(r"(?<=[?!;।])\s*|[.\n]\s+|\s+(?:and|but)\s+", text, flags=re.I)
+            if p.strip()
+        ]
+        if len(clauses) > 6:
+            return Decision("review", "complex_request")
+        if len(clauses) > 1:
+            labels = {classify(part).label for part in clauses}
+            if "urgent" in labels:
+                return Decision("escalate", "urgent")
+            if "payment" in labels or re.search(r"[?;!]\s*\w", text):
+                return Decision("review", "mixed_request")
     if prior == "review":
         return Decision("review", "staff_owned")
     if customer["tier"] == "VIP":

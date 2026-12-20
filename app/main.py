@@ -50,6 +50,13 @@ async def guard(request: Request, call_next):
 
 @app.get("/articles/{key}", response_class=PlainTextResponse)
 def article(key: str, user=Depends(auth.current)):
+    if "#" in key:
+        from app.knowledge.passages import article as passage
+
+        entry = passage(key)
+        if not entry:
+            raise HTTPException(404, "Source unavailable")
+        return entry["title"] + "\n\n" + entry["answer"]
     item = catalog().get(key)
     if not item or approved().get(key) != version(item):
         raise HTTPException(404, "Source unavailable")

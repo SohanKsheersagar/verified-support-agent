@@ -18,6 +18,15 @@ def check(proposal, evidence, expected, trace):
     )
     trace["verified"] = valid and source == expected
     if not valid:
+        if (
+            article
+            and source == expected
+            and "#" in source
+            and proposal.get("answerable") is True
+            and proposal.get("version") == article["version"]
+            and proposal.get("quote") == article["answer"]
+        ):
+            return "paraphrase_review"
         return "unsupported"
     if source != expected:
         return "relevance_review"

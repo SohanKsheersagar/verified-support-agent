@@ -7,6 +7,7 @@ import signal
 import sqlite3
 from uuid import uuid4
 
+from app.agent.telemetry import span
 from app.contracts import DecisionRecord
 from app.storage.db import initialize, transaction
 
@@ -66,6 +67,15 @@ def _finish(turn, result):
                 from app.commerce.lookup import current_lookup
 
                 valid = current_lookup(db, turn, result)
+            elif result["trace"].get("retrieval") == "hybrid":
+                from app.knowledge.passages import article
+
+                item = article(result["source"])
+                valid = bool(
+                    item
+                    and item["version"] == result["trace"].get("version")
+                    and item["answer"] == result["reply"]
+                )
             else:
                 from app.agent.policy import CLARIFY
                 from app.knowledge.catalog import catalog
@@ -80,6 +90,8 @@ def _finish(turn, result):
             db.execute("UPDATE threads SET ownership=? WHERE id=?", (state, turn["thread_id"]))
         elif state not in ("queued", "published"):
             raise ValueError("Unknown worker decision")
+        if state in ("review", "escalate") and result.get("checkpoint"):
+            db.execute("INSERT INTO graph_pauses VALUES (?,?)", (turn["id"], result["checkpoint"]))
         now = time.time()
         trace = result.get("trace", {})
         trace["decision"] = DecisionRecord(
@@ -121,10 +133,14 @@ def process_one(engine=None):
             raise RuntimeError("Lease attempts exhausted")
         if engine is None:
             from app.agent.engine import evaluate as engine
-        result = engine(turn)
-        if result["state"] not in ("published", "review", "escalate"):
-            raise ValueError("Unexpected decision")
-        _finish(turn, result)
+        with span("turn") as root:
+            result = engine(turn)
+            if result["state"] not in ("published", "review", "escalate"):
+                raise ValueError("Unexpected decision")
+            if root:
+                root.set_attribute("support.proposed_state", result["state"])
+                root.set_attribute("support.attempt", turn["attempts"])
+            _finish(turn, result)
     except Exception:
         retry = turn["attempts"] < MAX_ATTEMPTS
         _finish(turn, {"state": "queued" if retry else "review", "reason": "Worker evaluation failed"})

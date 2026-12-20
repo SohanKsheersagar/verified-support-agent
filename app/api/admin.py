@@ -25,10 +25,14 @@ def queue(user=Depends(staff)):
             "SELECT COUNT(*) AS n FROM service_cases WHERE state IN ('staff_review','return_created','awaiting_approval')"
         )
     counts = {}
+    searches = abstentions = 0
     lookups = invalid = inputs = 0
     checked = verified = handoffs = 0
     for row in rows:
         trace = json.loads(row.pop("trace"))
+        if trace.get("retrieval") == "hybrid":
+            searches += 1
+            abstentions += not trace.get("accepted")
         lookups += trace.get("provider") == "store"
         invalid += trace.get("decision", {}).get("reason") == "invalid_output"
         tokens = trace.get("input_tokens")
@@ -45,6 +49,8 @@ def queue(user=Depends(staff)):
 
     return dict(
         turns=rows,
+        manual_searches=searches,
+        manual_abstentions=abstentions,
         lookups=lookups,
         invalid_outputs=invalid,
         reported_input_tokens=inputs,
@@ -108,6 +114,11 @@ def review(key: str, data: Review, user=Depends(staff)):
         if row["revision"] != data.revision or row["state"] not in ("review", "escalate"):
             raise HTTPException(409, "Decision has changed")
         trace = json.loads(row["trace"])
+        from app.agent.checkpoints import resume
+
+        if resume(db, key, data.reply.strip()):
+            trace["resumed"] = True
+            trace["path"] = [*trace.get("path", []), "human"]
         trace.update(
             release_requested=data.release,
             human_decision=data.reason,

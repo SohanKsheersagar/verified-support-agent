@@ -22,6 +22,8 @@ def main():
             SUPPORT_SHOWCASE="true",
             LLM_PROVIDER="offline",
             AUTO_REPLY="true",
+            AUTO_MANUALS="true",
+            USE_PGVECTOR="false",
         )
     credentials = seed()
     if credentials:

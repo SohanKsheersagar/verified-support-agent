@@ -122,6 +122,7 @@ export async function refreshStaff(isCurrent = () => true) {
   metrics.push(queue.p50_ms == null ? 'p50 · Unavailable' : 'p50 · ' + Math.round(queue.p50_ms) + ' ms');
   metrics.push('Order requests · ' + queue.pending_requests, 'Store lookups · ' + queue.lookups,
     'Invalid drafts · ' + queue.invalid_outputs, 'Reported input tokens · ' + queue.reported_input_tokens);
+  metrics.push('Manual searches · ' + queue.manual_searches, 'Retrieval abstentions · ' + queue.manual_abstentions);
   metrics.push('Oldest wait · ' + queue.oldest_wait_s + ' s');
   metrics.push('Verified · ' + queue.verified + ' of ' + queue.checked + ' checked');
   metrics.push('Handed off · ' + queue.handoffs + ' of ' + queue.decided + ' decided');

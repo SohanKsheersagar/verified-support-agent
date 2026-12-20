@@ -51,3 +51,8 @@ CREATE TABLE IF NOT EXISTS service_events(
     actor TEXT NOT NULL REFERENCES accounts(id), action TEXT NOT NULL,
     note TEXT NOT NULL, created DOUBLE PRECISION NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS graph_pauses(
+    turn_id TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
+    snapshot TEXT NOT NULL
+);

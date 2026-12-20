@@ -76,3 +76,8 @@
 ## 2026-12-20 · Hybrid retrieval
 
 - Added digest-approved section ingestion, local BGE vectors, lexical BM25, reciprocal rank fusion, entity-aware reranking and abstention. Three focused tests passed. The local vector cache is per worker.
+
+## 2026-12-20 · LangGraph orchestration and human review
+
+- Replaced procedural orchestration with a StateGraph, scoped evidence branches, conditional verification, and interrupt snapshots saved with SQL decisions. Staff resume with an authenticated revision check. Added source links, mixed-request safeguards, retrieval counters and optional OTLP spans.
+- Passed 50 tests, all 32 text routing examples and portal module syntax checks. Live provider calls, remote telemetry, browser microphone, PostgreSQL and concurrent load remain unverified.
