@@ -114,3 +114,8 @@
 
 - Added same-thread product and order follow-ups from the immediately preceding verified turn, bounded to 30 minutes and revalidated at publication. Nine graph and memory integration tests passed locally.
 - Ran two consented public synthetic examples with gemini-3.5-flash-lite on the project reported as billing disabled. RET-1 verified at 1,072 ms and 148/286 prompt/total tokens. PK-101 compatibility produced a paraphrase held for review at 1,145 ms and 187/368 tokens. No live customer data, billing lookup or persistent provider change.
+
+## 2026-12-20 · Coverage, reviewed labels and continuous evaluation
+
+- Extended full-question eligibility by product family, attribute, explicit SKU or full name. Both owner-reviewed examples replayed correctly. Added version-bound synthetic review intake and a separate offline release gate for decision safety and retrieval regressions.
+- GitHub Actions runs CPU-only tests, routing and manual checks, UI syntax and Compose validation. No provider credentials are required.

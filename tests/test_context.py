@@ -60,3 +60,21 @@ class ContextTests(unittest.TestCase):
             )
         )
         self.assertTrue(trace["answerability"]["suggested"])
+
+    def test_family_and_attribute_scope(self):
+        self.assertTrue(covered("What rain cover should I buy for my PK-101?", "PK-101#compatibility"))
+        self.assertTrue(
+            covered(
+                "Which liner fits the Alpine rain jacket Alder XS?",
+                "JK-101#compatibility",
+                "Alpine rain jacket Alder XS",
+            )
+        )
+        for question, source in [
+            ("What rain cover should I buy for my PK-101?", "PK-101#specs"),
+            ("Which liner fits PK-101?", "PK-101#compatibility"),
+            ("How much does PK-101 weigh fully loaded?", "PK-101#specs"),
+            ("Which lid fits my MG-102 and MG-101?", "MG-101#compatibility"),
+            ("What rain cover fits PK-101? Give me a refund too.", "PK-101#compatibility"),
+        ]:
+            self.assertFalse(covered(question, source))

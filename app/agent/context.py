@@ -1,7 +1,7 @@
 """Bound model context and separate source support from question coverage."""
 
 import os
-from app.agent.policy import normalize
+from app.agent.coverage import covered
 from app.agent.answerability import inspect_span
 
 
@@ -9,23 +9,6 @@ def public_topic(source, evidence):
     title = evidence["title"]
     section = source.split("#")[-1]
     return f"{title} — {section}"
-
-
-def covered(question, source):
-    """Authorize only audited, complete question forms for automatic product replies."""
-    product, section = source.split("#", 1)
-    if product.startswith("GUIDE-"):
-        return False
-    forms = {
-        "care": [f"How do I clean {product}?", f"How should I care for {product}?"],
-        "specs": [f"What are the specifications for {product}?"],
-        "compatibility": [f"What accessories fit {product}?"],
-    }
-    if product.startswith("PK-"):
-        forms["compatibility"].extend(
-            [f"Which cover fits {product} in a downpour?", f"Which rain cover fits {product}?"]
-        )
-    return normalize(question) in {normalize(form) for form in forms.get(section, [])}
 
 
 def shadow(trace, evidence, proposal):
@@ -39,7 +22,7 @@ def shadow(trace, evidence, proposal):
 
 
 def sufficient(question, hit, trace):
-    if covered(question, hit["id"]):
+    if covered(question, hit["id"], hit.get("title")):
         trace["answerability"] = {"status": "approved_form"}
         return True
     if os.getenv("MANUAL_READER") != "true":
