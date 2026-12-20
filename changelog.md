@@ -89,3 +89,7 @@
 ## 2026-12-20 · System specification
 
 - Rewrote the product spec, retrieval contracts and phase gates. Updated setup, routing, commerce, model choices, evaluation guide, repository instructions and demo walkthrough. Linked evidence and identified remaining release checks.
+
+## 2026-12-20 · Independent synthetic challenges and neural comparison
+
+- Froze 40 separately authored questions before scoring. Ran CPU MiniLM and feature reranking on identical candidates. MiniLM improved challenge top-one by one result and lost three on templated test cases. Keep neural ranking in evaluation. No change to publication authority.

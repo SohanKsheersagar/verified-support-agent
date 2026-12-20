@@ -2,11 +2,12 @@
 
 from functools import lru_cache
 
-import numpy as np
+import os
+from app.knowledge.manual_index import GENERATION, documents, similarities as score_vectors
 
 from app.knowledge import passages
 from app.knowledge.passages import article
-from app.knowledge.ranking import BM25, focus_text, fuse, identify
+from app.knowledge.ranking import BM25, fuse, identify
 from app.knowledge.retrieval import MODEL, PREFIX, REVISION, load_encoder
 
 __all__ = ["article", "search"]
@@ -17,26 +18,17 @@ def _index(digest, model, revision):
     items = passages.passages()
     keys = list(items)
     titles = {key.split("#")[0]: item["title"] for key, item in items.items()}
-    docs = [
-        item["answer"] if not key.startswith("GUIDE-") else item["title"] + " " + item["answer"]
-        for key, item in items.items()
-    ]
-    focused = [focus_text(key, item) for key, item in items.items()]
-    vectors = load_encoder().encode(docs + focused, normalize_embeddings=True, show_progress_bar=False)
-    if vectors.shape != (len(keys) * 2, 384) or not np.isfinite(vectors).all():
-        raise ValueError("Invalid knowledge embeddings")
-    return keys, titles, BM25(docs), vectors[: len(keys)], vectors[len(keys) :]
+    return keys, titles, BM25(documents(GENERATION))
 
 
-def search(question):
+def search(question, *, include_pool=False):
     items = passages.passages()
     if not items or not question.strip():
         return dict(accepted=False, hits=[], dense=[], lexical=[], fused=[], reason="unavailable")
-    keys, titles, bm25, vectors, sections = _index(passages.APPROVED, MODEL, REVISION)
+    keys, titles, bm25 = _index(passages.APPROVED, MODEL, REVISION)
     codes, focus = identify(question, titles)
     query, topic = load_encoder().encode([PREFIX + question, PREFIX + focus], normalize_embeddings=True)
-    similarities = vectors @ query
-    relevance = sections @ topic
+    similarities, relevance = score_vectors(items, query, topic, os.getenv("MANUAL_PGVECTOR") == "true")
     dense = similarities.argsort()[::-1][:40].tolist()
     lexical = [index for index, _ in bm25.score(question).most_common(40)]
     weights = fuse(dense, lexical)
@@ -73,6 +65,7 @@ def search(question):
     return dict(
         accepted=accepted,
         hits=hits[:5],
+        pool=[hit["id"] for hit in hits] if include_pool else [],
         dense=[keys[i] for i in dense],
         lexical=[keys[i] for i in lexical],
         fused=[keys[i] for i in fused],
