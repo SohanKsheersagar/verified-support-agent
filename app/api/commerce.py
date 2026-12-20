@@ -4,6 +4,7 @@ import os
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
+from app.api.identity import external
 from app.api.auth import customer, staff, start_session
 from app.commerce.records import Line
 from app.commerce import actions, policy, store
@@ -17,7 +18,8 @@ router = APIRouter()
 
 def showcase():
     return (
-        os.getenv("SUPPORT_SHOWCASE") == "true"
+        not external()
+        and os.getenv("SUPPORT_SHOWCASE") == "true"
         and not os.getenv("DATABASE_URL")
         and os.getenv("SUPPORT_DB") == str(ROOT / ".local/showcase.sqlite3")
     )

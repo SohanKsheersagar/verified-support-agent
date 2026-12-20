@@ -16,7 +16,7 @@ def tracer():
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-        provider = TracerProvider(resource=Resource.create({"service.name": "trailhead-support"}))
+        provider = TracerProvider(resource=Resource({"service.name": "trailhead-support"}))
         provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(timeout=5)))
         return provider.get_tracer("support.graph")
     except (ImportError, ValueError, RuntimeError):

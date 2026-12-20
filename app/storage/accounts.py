@@ -23,6 +23,10 @@ def provision(db, account, name, tier, role, password):
 
 
 def seed():
+    from app.api.identity import external
+
+    if external():
+        raise RuntimeError("Demo provisioning is disabled with external authentication")
     initialize()
     with (ROOT / "data/customers.csv").open() as file:
         people = list(csv.DictReader(file))

@@ -56,3 +56,8 @@ CREATE TABLE IF NOT EXISTS graph_pauses(
     turn_id TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
     snapshot TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS identities(
+    issuer TEXT NOT NULL, subject TEXT NOT NULL, account_id TEXT NOT NULL REFERENCES accounts(id),
+    PRIMARY KEY(issuer,subject)
+);

@@ -1,3 +1,5 @@
+import os
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Depends, HTTPException
@@ -6,20 +8,40 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import admin, auth, threads, voice, commerce
+from app.api import identity, admin, auth, threads, voice, commerce
 from app.knowledge.catalog import catalog, approved, version
 from app.settings import ROOT
-from app.storage.db import initialize
+from app.storage.db import initialize, transaction
 
 
 @asynccontextmanager
 async def lifespan(app):
+    if identity.external():
+        identity.issuer()
     initialize()
     yield
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+hosts = ["localhost", "127.0.0.1", "testserver"]
+if identity.external() and os.getenv("SUPPORT_HOST"):
+    host = os.environ["SUPPORT_HOST"]
+    if "*" in host or "/" in host:
+        raise RuntimeError("Set a single explicit SUPPORT_HOST")
+    hosts = [host]
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+
+
+@app.get("/ready")
+def ready():
+    try:
+        with transaction() as db:
+            pulse = db.one("SELECT updated FROM heartbeat WHERE id='worker'")
+        if pulse and 0 <= time.time() - pulse["updated"] <= 150:
+            return {"ready": True}
+    except Exception:
+        pass
+    return JSONResponse({"ready": False}, 503)
 
 
 @app.exception_handler(RequestValidationError)

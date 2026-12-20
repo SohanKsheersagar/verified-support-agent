@@ -4,6 +4,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import Field
+from app.api import identity
 from app.contracts import Contract
 
 from app.storage.accounts import digest
@@ -22,6 +23,8 @@ def session_id(request):
 
 
 def current(request: Request):
+    if identity.external():
+        return identity.principal(request)
     with transaction() as db:
         user = db.one(
             """SELECT a.id, a.name, a.role, a.tier FROM accounts a
@@ -47,6 +50,8 @@ def staff(user=Depends(current)):
 
 @router.post("/login")
 def login(data: Login, request: Request, response: Response):
+    if identity.external():
+        raise HTTPException(403, "Use your identity provider")
     with transaction() as db:
         user = db.one("SELECT * FROM accounts WHERE id=?", (data.account,))
     salt, expected = user.pop("password").split(".") if user else ("unknown", "")
