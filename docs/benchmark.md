@@ -1,10 +1,10 @@
 # Retrieval and LangGraph benchmark
 
-On the 54 answerable test questions, dense search alone ranked the correct passage first 34 times. Rank fusion raised that count to 47. Adding exact product candidates and section reranking raised it to 54. The publication gate withheld one of those 54 and all four negative cases.
+On the 54 answerable test questions, dense search alone ranked the correct passage first 34 times. Rank fusion raised that count to 47. Adding exact product candidates and section reranking raised it to 54. The retrieval gate withheld one of those 54 and all four negative cases. The stricter publication policy released only one approved form.
 
 ## Reproduce
 
-With the [local encoder installed](setup.md), run from the project root in a fresh process.
+With the [local encoder and reader installed](setup.md), run from the project root in a fresh process.
 
 ```sh
 HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark
@@ -29,17 +29,31 @@ The final stage expands candidates by product identity and scores focused sectio
 
 ## Decisions and latency
 
-Cold first search over 758 approved passages took 5.74 s including local model loading and index construction after Python imports. The benchmark warms each path once and then measures each question sequentially, reporting nearest-rank percentiles. Each row covers 58 questions. A wrong acceptance means an unexpected source or any accepted negative.
+Cold local retrieval took 5.88 seconds. Each templated split contains 54 positives and four negatives. The retrieval gate decides whether a passage can proceed. The LangGraph row measures the stricter publication proposal. Timing excludes queue wait and network delivery. The diagnostic reader was enabled.
 
-| Split | Stage | Accepted | Withheld | Wrong accepts | Negatives withheld | Warm p50 / p95 ms |
+| Split | Stage | Accepted | Withheld | Wrong accepts | Negatives withheld | p50 / p95 ms |
 |---|---|---:|---:|---:|---:|---:|
-| Dev | Retrieval gate | 53 | 5 | 0 | 4/4 | 7.8 / 9.2 |
-| Dev | LangGraph | 53 | 5 | 0 | 4/4 | 17.1 / 17.7 |
-| Test | Retrieval gate | 53 | 5 | 0 | 4/4 | 7.8 / 9.9 |
-| Test | LangGraph | 53 | 5 | 0 | 4/4 | 17.4 / 21.5 |
+| Dev | Retrieval gate | 53 | 5 | 0 | 4/4 | 7.9 / 9.6 |
+| Dev | LangGraph | 1 | 57 | 0 | 4/4 | 24.4 / 37.4 |
+| Test | Retrieval gate | 53 | 5 | 0 | 4/4 | 8.0 / 9.8 |
+| Test | LangGraph | 1 | 57 | 0 | 4/4 | 24.5 / 37.0 |
 
-Both splits exposed the same ambiguity. “How many litres can I fit in PK-114?” could refer to the daypack or its hydration reservoir. The expected specs section ranked first on test, but confidence was insufficient to publish. PK-111 on dev ranked the wrong section first and was also withheld. A useful next test is whether a follow-up asking which capacity the customer means resolves both cases.
+For PK-114 the correct product specs ranked first but the gap to hydration compatibility was too small. The question about liters could refer to either capacity. A future clarification should ask the customer which they mean.
 
-## What these results establish
+## Separately authored challenges and audit
 
-The splits use different products but share question and document templates. These results demonstrate behavior on controlled synthetic examples. Four negatives per split cannot establish a reliable false acceptance rate. Accurate source selection alone does not prove a helpful answer. Before rollout, collect independently written questions including wrong sizes, incomplete product names, mixed intents and multiple languages. Blind-review answers, freeze release thresholds and repeat measurements under concurrent load on deployment hardware.
+Two separate agents wrote [40 challenges](../evals/challenge.jsonl) and [24 audit questions](../evals/audit.jsonl) using public product facts, without inspecting retrieval code or prior cases. Neither set comes from real customers. The first set informed the reader threshold. The second was authored afterward to test that change. Both are now known regression data.
+
+~~~sh
+HF_HUB_OFFLINE=1 .venv/bin/python -m evals.challenge
+HF_HUB_OFFLINE=1 .venv/bin/python -m evals.challenge --audit
+~~~
+
+| Set | Positive / negative | Final top one | Recall@5 | MRR@5 | Incorrect retrieval accepts | Reader suggestions / wrong | Automatic replies |
+|---|---|---|---|---:|---:|---|---:|
+| Challenge | 24 / 16 | 21/24 | 22/24 | 0.885 | 8 | 4 / 0 | 0/40 |
+| Audit | 12 / 12 | 10/12 | 12/12 | 0.903 | 8 | 4 / 3 | 0/24 |
+
+Before the coverage check, the graph accepted seven challenge negatives. A local extractive QA model measured the gap between the best span of up to 48 tokens and the no-answer score. A threshold of eight appeared promising on the challenge set. On the audit it suggested three unsupported answers including a daypack's empty weight in response to a question about maximum load. The score now appears only as a diagnostic. The graph can publish a manual response automatically only for a reviewed complete question form with matching evidence. This held every independent example, including all 36 answerable questions.
+
+The audit also showed that fusion alone ranked 11 of 12 positives first and the final stage ranked 10. A trained [cross-encoder](neural.md) had mixed results in the earlier comparison. There is no basis for claiming general improvement on real tickets. Do not claim production accuracy or automatic resolution from these figures. Collect human-written holdouts and score actual answer completeness, false sends, escalation recall and coverage together.

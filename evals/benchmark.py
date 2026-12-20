@@ -28,6 +28,7 @@ def measure(split, rows):
     counts = {"Retrieval gate": Counter(), "LangGraph": Counter()}
     times = {"Retrieval gate": [], "LangGraph": []}
     misses = []
+    advised = wrong_advice = 0
     for case in rows:
         question, expected = case["question"], case["expected"]
         start = perf_counter()
@@ -41,6 +42,9 @@ def measure(split, rows):
         start = perf_counter()
         turn = evaluate(dict(question=question, tier="standard", ownership=""))
         times["LangGraph"].append((perf_counter() - start) * 1000)
+        if turn["trace"].get("answerability", {}).get("suggested") or turn["trace"].get("covered"):
+            advised += 1
+            wrong_advice += result["final"][0] != expected
         selected = {
             "Retrieval gate": result["final"][0] if result["accepted"] else None,
             "LangGraph": turn["source"] if turn["state"] == "published" else None,
@@ -73,6 +77,7 @@ def measure(split, rows):
             f"{totals['negative']} | {latency(times[stage])} |"
         )
     print()
+    print(f"Shadow reader or approved form suggested {advised} sends, {wrong_advice} wrong.\n")
     if misses:
         print("\n".join(misses), end="\n\n")
 
@@ -101,6 +106,9 @@ if __name__ == "__main__":
         AUTO_MANUALS="true",
         MANUAL_READER="true",
         USE_PGVECTOR="false",
+        MANUAL_PGVECTOR="false",
+        SUPPORT_OTEL="false",
+        NLI_SHADOW="false",
         HF_HUB_OFFLINE="1",
     ):
         run()

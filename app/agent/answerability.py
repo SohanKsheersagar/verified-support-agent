@@ -22,10 +22,10 @@ def inspect_span(question, answer):
     tokenizer, model = reader()
     encoded = tokenizer(question, answer, return_tensors="pt")
     if encoded.input_ids.shape[1] > model.config.max_position_embeddings:
-        return {"status": "too_long", "accepted": False}
+        return {"status": "too_long", "suggested": False}
     indices = [i for i, segment in enumerate(encoded.sequence_ids()) if segment == 1]
     if not indices:
-        return {"status": "empty", "accepted": False}
+        return {"status": "empty", "suggested": False}
     with torch.inference_mode():
         output = model(**encoded)
     start, end = output.start_logits[0], output.end_logits[0]
@@ -36,4 +36,4 @@ def inspect_span(question, answer):
     margin = float(best - null_score)
     if not torch.isfinite(best - null_score):
         raise ValueError("Invalid QA score")
-    return {"status": "scored", "margin": round(margin, 3), "accepted": margin >= 8.0}
+    return {"status": "scored", "margin": round(margin, 3), "suggested": margin >= 8.0}

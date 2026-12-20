@@ -10,7 +10,7 @@ Applies to text and final speech transcripts. The worker publishes eligible answ
 | 4 | Missing topic | **Clarify** using a fixed question. Never guess a financial or account detail. |
 | 5 | Approved low-risk FAQ with the matching public evidence | **Send** the complete approved answer. General return shipping terms are allowed. A specific refund request requires review. |
 | 6 | Read-only order, return eligibility or refund status | Consult [scoped store records](commerce.md). Recheck before sending. Require AUTO_REPLY=true. |
-| 7 | Public product or guide evidence | Require an [accepted ranking](integration.md), a verified full passage, AUTO_REPLY and AUTO_MANUALS. Hold paraphrases for staff. |
+| 7 | Public product or guide evidence | Require an [accepted ranking](integration.md), an approved complete product question form, a verified full passage, AUTO_REPLY and AUTO_MANUALS. General guide questions and other phrasings require staff review. Diagnostic QA and NLI scores grant no authority. Hold paraphrases for staff. |
 | 8 | Anything else, including incomplete evidence, uncertain intent, unrecognized phrasing or conflicting information | **Review** with a reason. Absence of a flag alone cannot authorize a send. |
 
 The [article catalog](../data/articles.json) defines the approved wording. Among FAQs only RET-1, CARE-1, TRACK-1 and GIFT-1 are eligible. PAY-1 is for staff. The policy checks the entire normalized question against the approved version. A partial match or extra request cannot authorize an answer.

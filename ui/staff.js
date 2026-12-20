@@ -105,6 +105,17 @@ async function open(id) {
     element('p', 'Thread ' + turn.thread_id, 'muted'),
     element('p', turn.reason || ''),
   );
+  if (turn.manual_candidates) {
+    const section = element('details');
+    section.open = turn.state === 'review';
+    section.append(element('summary', 'Current manual sections'));
+    section.append(element('p', 'Check the exact product and requested detail before replying.', 'muted'));
+    for (const item of turn.manual_candidates) {
+      section.append(element('strong', item.source), element('p', item.answer));
+    }
+    if (!turn.manual_candidates.length) section.append(element('p', 'No current approved evidence.'));
+    detail.append(section);
+  }
   if (turn.reply) detail.append(element('h2', 'Published reply'), element('p', turn.reply));
   if (turn.draft && !['review', 'escalate'].includes(turn.state)) detail.append(disclosure('Staff draft', turn.draft));
   detail.append(disclosure('Processing trace', turn.trace ?? {}), disclosure('Thread history', turn.history ?? []));

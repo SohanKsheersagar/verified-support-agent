@@ -6,7 +6,7 @@ Local synthetic support demo. The customer portal and staff console share one lo
 
 [System walkthrough](SPEC.md) · [Hybrid retrieval design](docs/integration.md) · [Measured results](docs/benchmark.md)
 
-The LangGraph worker chooses public manuals, approved FAQ evidence, authenticated store records or a human handoff. The synthetic knowledge base has 758 searchable sections. On 54 answerable templated test queries, dense search ranked the expected section first 34 times. Rank fusion reached 47. Entity expansion and reranking reached 54. The graph withheld one low-margin answer and all four negative cases.
+The LangGraph worker chooses public manuals, approved FAQ evidence, authenticated store records or a human handoff. The synthetic knowledge base has 758 searchable sections. On 54 answerable templated test queries, dense search ranked the expected section first 34 times. Rank fusion reached 47. Entity expansion and reranking reached 54. The stricter publication gate automatically released one of those 54. It held all 64 separately authored manual questions for human review. See [independent results](docs/benchmark.md) and [operational decisions](docs/operations.md).
 
 For a clean installation follow [setup](docs/setup.md), including the local BGE download. In the prepared workspace run `.venv/bin/python -m app.demo --showcase`. Sign in as Asha. Use a new conversation after each staff handoff.
 
@@ -26,7 +26,7 @@ To reproduce the table run `HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark
 | app/agent | LangGraph, interrupts, policy, evidence checks and optional telemetry |
 | app/commerce | Store connector, status lookups, eligibility and confirmed actions |
 | app/llm | Provider selection, common draft contract and API adapters |
-| app/knowledge | Manual ingestion, BM25, BGE, fusion, reranking and optional FAQ pgvector indexing |
+| app/knowledge | Manual ingestion, BM25, BGE, fusion, reranking and optional FAQ and manual pgvector indexes |
 | app/speech | Local transcription, voice activity detection and synthesis |
 | app/storage | Schema, transactions and account seeding |
 | data and evals | Runtime fixtures and separate regression cases |

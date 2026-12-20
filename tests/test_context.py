@@ -45,3 +45,18 @@ class ContextTests(unittest.TestCase):
         )
         self.assertEqual(result["trace"]["grounding"]["status"], "unavailable")
         self.assertEqual(result["state"], "published")
+
+    @patch.dict(os.environ, MANUAL_READER="true")
+    @patch("app.agent.context.inspect_span", return_value={"suggested": True, "margin": 20})
+    def test_span_is_advisory(self, reader):
+        from app.agent.context import sufficient
+
+        trace = {}
+        self.assertFalse(
+            sufficient(
+                "What is the max load of PK-101?",
+                {"id": "PK-101#specs", "answer": "This backpack weighs 375 g."},
+                trace,
+            )
+        )
+        self.assertTrue(trace["answerability"]["suggested"])

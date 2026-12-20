@@ -83,6 +83,7 @@ class GraphIntegration(unittest.TestCase):
             self.login("admin")
             detail = self.client.get(self.detail).json()
             self.assertTrue(detail["trace"]["interrupted"])
+            self.assertEqual(detail["manual_candidates"][0]["source"], SOURCE)
             decision = dict(
                 reply="Choose the Cloud C12 series.",
                 revision=detail["revision"],

@@ -30,7 +30,7 @@ done
 
 Set USE_EMBEDDINGS=true. The baseline keeps four approved FAQ vectors in local inference. The full evaluation includes a fifth staff-only article. Approval hashes in data/approved.json bind exact wording to each article. Review any edit and rerun negative tests before changing a hash.
 
-For PostgreSQL, use a dedicated empty database and set DATABASE_URL. Run `.venv/bin/python -m app.storage.accounts` once for schema and passwords. For database vector lookup, enable the vector extension in that database, run `.venv/bin/python -m app.knowledge.index`, then set USE_PGVECTOR=true. Reindex after approved article changes. The app never migrates sibling databases. The PostgreSQL path requires an independent integration run.
+For PostgreSQL, use a dedicated empty database and set DATABASE_URL. Run `.venv/bin/python -m app.storage.accounts` once for schema and passwords. For database vector lookup, enable the vector extension in that database, run `.venv/bin/python -m app.knowledge.index`, then set USE_PGVECTOR=true. Reindex after approved article changes. The app never migrates sibling databases. The separate [manual pgvector setup](operations.md) was exercised on disposable PostgreSQL 16.
 
 ## Prepared local ONNX voice backend
 
@@ -93,4 +93,17 @@ The worker stores the latest decision trace per turn. The console shows counts, 
 
 ## Optional OpenTelemetry export
 
-Local staff traces require no external service. For a separate collector install `.venv/bin/python -m pip install -r requirements-telemetry.txt`, configure OTEL_EXPORTER_OTLP_TRACES_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS privately, then set SUPPORT_OTEL=true and restart the worker. Use a trusted endpoint. Follow the [collector and Langfuse references](integration.md). Check for a support.turn span and child node durations. The adapter intentionally omits question text, drafts and customer IDs. External export has not been verified in this workspace.
+Local staff traces require no external service. For a separate collector install `.venv/bin/python -m pip install -r requirements-telemetry.txt`, configure OTEL_EXPORTER_OTLP_TRACES_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS privately, then set SUPPORT_OTEL=true and restart the worker. Use a trusted endpoint. Follow the [collector and Langfuse references](integration.md). Check for a support.turn span and child node durations. The adapter intentionally omits question text, drafts and customer IDs. Delivery was verified against an isolated self-hosted instance. See the [probe and production settings](operations.md).
+
+## Optional local diagnostics and expanded evaluation
+
+Cache the QA reader once for the benchmark. Set MANUAL_READER=true to record advisory span margins. The showcase enables it automatically. If unavailable, uncovered questions stay with staff. Use the [neural comparison](neural.md) and [NLI setup](grounding.md) for their separate model downloads. Set NLI_SHADOW=true to enable claim diagnostics in the worker. These optional models do not send customer data to an API.
+
+~~~sh
+.venv/bin/python -c 'from huggingface_hub import snapshot_download; from app.agent.answerability import MODEL, REVISION; snapshot_download(MODEL, revision=REVISION, allow_patterns=["*.json","*.txt","model.safetensors"])'
+HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark
+HF_HUB_OFFLINE=1 .venv/bin/python -m evals.challenge
+HF_HUB_OFFLINE=1 .venv/bin/python -m evals.challenge --audit
+~~~
+
+For external bearer authentication, database provisioning, cache strategy and readiness see the [operating guide](operations.md). Use the demo launcher only with AUTH_MODE=demo.

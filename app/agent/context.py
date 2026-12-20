@@ -48,6 +48,7 @@ def sufficient(question, hit, trace):
     try:
         assessment = inspect_span(question, hit["answer"])
     except (ImportError, OSError, ValueError, RuntimeError, TypeError, KeyError, AttributeError):
-        assessment = {"status": "unavailable", "accepted": False}
+        assessment = {"status": "unavailable", "suggested": False}
     trace["answerability"] = assessment
-    return assessment["accepted"]
+    # A plausible span does not establish that it answers the requested attribute.
+    return False

@@ -104,3 +104,8 @@
 - Verified real OTLP delivery to an isolated local Langfuse instance by trace ID. Confirmed the probe, worker, routing, FAQ, draft and verify spans through the v2 observations API. Removed the test deployment afterward.
 - Added signed external bearer authentication, issuer-bound account mapping, startup configuration checks and worker readiness. Tested with ephemeral RSA keys and stubbed discovery. A live identity provider remains untested.
 - Exercised four workers against SQLite and temporary PostgreSQL with pgvector. Each backend published 80 unique replies once and discarded two stale completions in recovery. A missing vector caused the PostgreSQL lookup to fail closed.
+
+## 2026-12-20 · Audit and release boundary
+
+- A separate 24-question synthetic audit exposed three incorrect reader suggestions out of four. Removed reader authority and added a regression test. Hold noncanonical manual questions for staff with the top three current sections. All 64 independent cases now go to staff, including 36 answerable cases.
+- Updated the spec, setup, benchmark and operations guide. Passed 61 Python tests, the 32 policy fixtures, and portal syntax checks. Broad manual automation remains blocked pending better coverage checks and fresh blind review.

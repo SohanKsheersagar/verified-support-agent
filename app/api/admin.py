@@ -80,6 +80,14 @@ def detail(key: str, user=Depends(staff)):
             raise HTTPException(404, "Unknown turn")
         row.pop("lease")
         row["trace"] = json.loads(row["trace"])
+        if row["trace"].get("retrieval") == "hybrid":
+            from app.knowledge.passages import article
+
+            row["manual_candidates"] = [
+                dict(source=source, **item)
+                for source in row["trace"].get("retrieved", [])[:3]
+                if (item := article(source))
+            ]
         row["history"] = db.all(
             """SELECT question,state,reply,created FROM turns
                                    WHERE thread_id=? ORDER BY created""",

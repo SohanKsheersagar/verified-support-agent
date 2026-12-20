@@ -30,4 +30,10 @@ The recovery case warms the model and index. Four threads then drain a preloaded
 
 Throughput covers the interval from launching the thread pool through all workers exiting. Latency uses the persisted creation and finish timestamps, including queue wait. The finish timestamp precedes the transaction commit. The harness checks that every job was claimed once, published once and matched the expected source, with no retries in the burst.
 
-These measurements cover one warm, offline, single-process workload. Publication means a stored customer-visible reply. Network delivery, HTTP latency, concurrent processes, live generation, voice, PostgreSQL and remote side effects require separate tests. A sustained capacity estimate also needs varied arrival rates and repeated runs on the target hardware.
+These measurements cover one warm, offline, single-process workload. Publication means a stored customer-visible reply. Network delivery, HTTP latency, concurrent processes, live generation, voice and remote side effects require separate tests. A sustained capacity estimate also needs varied arrival rates and repeated runs on the target hardware.
+
+## PostgreSQL and pgvector run
+
+A separate experiment used PostgreSQL 16 with pgvector and an indexed manual corpus. Set BENCHMARK_DATABASE_URL to a disposable, dedicated database with the public manual index built as described in [operations](operations.md). Run `.venv/bin/python -m evals.pg_load`. The harness creates a unique schema, runs the same recovery and concurrency assertions and drops that test schema on completion. Never point this benchmark at a production database.
+
+Four worker threads claimed 18, 23, 23 and 16 turns. The run published 80 unique expected replies in 1.339 seconds, or 59.8 turns per second. Queue-to-decision p50 was 744.1 ms and p95 was 1,277.5 ms. One expired job was recovered and two stale completions discarded. This is a short local database exercise, with no actual carrier or payment side effects.

@@ -30,7 +30,7 @@ Each product has specs, compatibility and care sections. Guides use instructions
 - **Dense search.** BAAI/bge-small-en-v1.5 encodes 384-dimensional normalized vectors. Cosine comparisons use dot products. The query carries the BGE search prefix. Documents include the standalone passage, with titles added for guides.
 - **Focused search.** A second representation removes the repeated product heading and includes the section name. The corresponding query omits recognized IDs or full titles. This helps distinguish a capacity question from an accessory question for the same item.
 
-Two float32 matrices for 758 sections occupy about 2.2 MiB before indexes and model weights. Exhaustive comparison is feasible here. The optional [pgvector index](../app/knowledge/index.py) currently covers the small FAQ catalog only. If worker count, rebuild time or corpus size grows, persist versioned vectors per section, build a new generation in parallel, test its recall against exact search and switch readers atomically.
+Two float32 matrices for 758 sections occupy about 2.2 MiB before indexes and model weights. Exhaustive comparison is feasible here. The [persistent manual index](../app/knowledge/manual_index.py) supports both whole and focused embeddings. The separate [FAQ index](../app/knowledge/index.py) uses its own switch. See [backend results and cache boundaries](operations.md).
 
 ## 3. Retrieve, combine, rerank
 
@@ -39,7 +39,7 @@ Two float32 matrices for 758 sections occupy about 2.2 MiB before indexes and mo
 3. Keep 24 fused results. Add all sections of products identified by exact SKU or full catalog title. This recovers variants lost during the initial cut.
 4. Compute a second score using 0.65 × focused cosine + 0.35 × full cosine + fused score + 0.30 for exact entity match. Sort by score and retain five. This is a feature-based reranker. It has no trained cross-encoder.
 5. Compute the gap between first and second place. For a product require exactly one identified entity, matching top identity, focused cosine ≥ 0.55 and gap > 0.01. Without a recognized entity, only a guide can pass, with whole cosine ≥ 0.68 and gap > 0.025. These are experimental thresholds, not probabilities.
-6. Return a structured result with accepted, hits, dense, lexical and fused lists. For a successful search include gap and corpus digest. Keep the top candidates in the staff trace. Send just the selected passage to draft.
+6. Return a structured result with accepted, hits, dense, lexical and fused lists. For a successful search include gap and corpus digest. Keep the top candidates in the staff trace. Send just the selected passage to draft. The separate [question coverage check](../app/agent/context.py) allows automatic sending only for reviewed complete forms. Staff compare up to three live passages on other turns.
 
 Compare the stages in the [benchmark](benchmark.md). The final step includes both candidate expansion and reranking. To test a neural reranker later, freeze the candidate set and compare against the same labels, latency budget and negative examples. Do not use the relevance test set to fit thresholds.
 

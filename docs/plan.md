@@ -8,10 +8,10 @@ Each stage owns a testable handoff. The coordinator reviews files and reruns che
 | 1 · Corpus | Generate 250 variants and guides. Separate public manuals, excluded documents and relevance labels. | [Reproduction and split tests](../tests/test_corpus.py) passed |
 | 2 · Retrieval | Approve and split documents, index BM25 and BGE, fuse, expand identities, rerank and abstain. | [Hybrid tests](../tests/test_hybrid.py) passed including altered source and unknown products |
 | 3 · Orchestration | Route with LangGraph, generate a bounded draft, verify evidence, interrupt, persist and resume. | [Graph tests](../tests/test_graph.py) passed including owner-scoped HTTP flows, stale evidence and one draft across resume |
-| 4 · Evaluation | Compare each retrieval stage and actual graph decisions. Track false accepts and refusals independently. | [116 synthetic queries](benchmark.md) and 32 policy examples exercised offline |
-| 5 · Operations | Surface candidate scores, stage timing and search counts. Add optional OTLP adapter. | Local traces exercised. External export, alert delivery and retention controls remain open |
-| 6 · Independent qualification | Freeze the corpus and thresholds. Collect separately authored difficult cases, misspellings, mixed risks, multiple languages and out-of-scope requests. | Require independent adjudication, error analysis by family and no unsafe sends in the release suite. Measure helpfulness separately. |
-| 7 · Deployment | Run real infrastructure and privacy tests below. Start in staff-only shadow mode. | Open. Approve automatic topics individually after review. |
+| 4 · Evaluation | Compare each retrieval stage and actual graph decisions. Track false accepts and refusals independently. | [180 synthetic queries](benchmark.md), [neural ranking](neural.md), [NLI](grounding.md) and 32 policy examples exercised offline |
+| 5 · Operations | Surface candidate scores, stage timing and search counts. Add optional OTLP adapter. | [Self-hosted Langfuse delivery](operations.md) verified. Alert delivery and retention controls remain open |
+| 6 · Independent qualification | Freeze the corpus and thresholds. Collect separately authored difficult cases, misspellings, mixed risks, multiple languages and out-of-scope requests. | Two separate synthetic sets exposed reader failures. Require human adjudication and fresh blind questions. Measure helpfulness separately. |
+| 7 · Deployment | Run real infrastructure and privacy tests below. Start in staff-only shadow mode. | [SQLite and PostgreSQL load and recovery](load.md) exercised. Signed bearer tests passed. Live issuer, infrastructure and privacy controls remain open. |
 
 ## Release checklist
 

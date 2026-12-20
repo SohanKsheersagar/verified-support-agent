@@ -1,0 +1,24 @@
+{"question": "What size water bladder can I slip into my Alder 12 daypack?", "expected": "PK-101#compatibility", "group": "compatibility"}
+{"question": "How much weight can I safely haul in the PK-101 daypack?", "expected": null, "group": "unsupported"}
+{"question": "How big around is the chest on JK-106 when it's zipped up?", "expected": "JK-106#specs", "group": "specs"}
+{"question": "What's the sleeve length on the Birch XS alpine rain jacket?", "expected": null, "group": "unsupported"}
+{"question": "Will the Birch 120 trekking poles fold down short enough for a 60 cm space?", "expected": "TP-109#specs", "group": "specs"}
+{"question": "How much does the TP-109 pair weigh without the baskets?", "expected": null, "group": "unsupported"}
+{"question": "Can I toss in some softener when I wash my FL-107?", "expected": "FL-107#care", "group": "care"}
+{"question": "What spin speed should I set for the FL-107 fleece on a gentle cycle?", "expected": null, "group": "unsupported"}
+{"question": "Lost the little rubber ring in my Cedar 500 camp mug lid. Which one do I need?", "expected": "MG-115#compatibility", "group": "compatibility"}
+{"question": "How tall is the MG-115 cup with the Seal M92 lid on?", "expected": null, "group": "unsupported"}
+{"question": "Would 4 mm round laces go through the eyelets on BT-104?", "expected": "BT-104#compatibility", "group": "compatibility"}
+{"question": "How wide is the removable insole at the ball of the foot on BT-104?", "expected": null, "group": "unsupported"}
+{"question": "How much of the yarn in SK-103 is actually merino?", "expected": "SK-103#specs", "group": "specs"}
+{"question": "What makes up the other 25 percent in the SK-103 wool blend?", "expected": null, "group": "unsupported"}
+{"question": "Spilled coffee on my Cedar 40 canvas duffel. Should I zip it shut while the inside dries?", "expected": "DF-112#care", "group": "care"}
+{"question": "How long does the D3 shoulder strap for DF-112 get when let all the way out?", "expected": null, "group": "unsupported"}
+{"question": "My HL-113 headband is sweaty. How do I clean it?", "expected": "HL-113#care", "group": "care"}
+{"question": "How many hours will HL-113 last on high with fresh batteries?", "expected": null, "group": "unsupported"}
+{"question": "Which groundsheet lines up with the corners on a Haven Birch 5 tent?", "expected": "TN-110#compatibility", "group": "compatibility"}
+{"question": "What's the peak height inside the Haven Birch 5 tent?", "expected": null, "group": "unsupported"}
+{"question": "My jacket lining got caught in the zip. How do I free it?", "expected": "GUIDE-ZIP#instructions", "group": "instructions"}
+{"question": "The teeth on my jacket zip keep separating behind the slider. How do I fix that?", "expected": null, "group": "unsupported"}
+{"question": "Where should the heaviest stuff go so my backpack doesn't tug me sideways?", "expected": "GUIDE-PACKING#instructions", "group": "instructions"}
+{"question": "How much of my body weight should I carry in a backpack on a day hike?", "expected": null, "group": "unsupported"}
