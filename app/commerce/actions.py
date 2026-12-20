@@ -80,7 +80,7 @@ def decide_case(db, key, staff_id, data):
         state = {"return": "return_created", "refund": "awaiting_approval"}.get(
             row["kind"], "accepted_for_processing"
         )
-    elif state == "staff_review" and data.action == "decline":
+    elif state in ("staff_review", "return_created", "awaiting_approval") and data.action == "decline":
         state = "declined"
     elif state == "return_created" and data.action == "inspect":
         state = "awaiting_approval"

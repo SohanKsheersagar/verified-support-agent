@@ -143,3 +143,31 @@ class CommerceTests(unittest.TestCase):
             provider.assert_not_called()
         with transaction() as db:
             self.assertFalse(db.all("SELECT * FROM service_events"))
+
+    def test_review_and_inspection_failure(self):
+        self.login("C05")
+        self.assertEqual(self.ask("Where is my refund TH-5001?")["state"], "review")
+        path = "/items/TH-5001-1/"
+        offer = self.post(path + "preview", RETURN)
+        self.assertEqual((offer["outcome"], offer["fee_cents"]), ("staff_review", 795))
+        receipt = self.post(
+            path + "confirm", RETURN | dict(fingerprint=offer["fingerprint"], confirm=True)
+        )
+        self.login("admin")
+        queue = self.client.get("/admin/queue").json()
+        self.assertEqual((queue["pending_requests"], queue["lookups"]), (1, 1))
+        path = "/admin/requests/" + receipt["id"]
+        self.post(path, dict(action="accept", note="Allow late return"))
+        self.assertEqual(self.client.get("/admin/requests").json()[0]["fee_cents"], 795)
+        self.post(path, dict(action="decline", note="Failed inspection"))
+        self.post(path, dict(action="approve_refund", note="Invalid transition"), 409)
+
+    def test_input_bounds(self):
+        path = "/threads/" + self.post("/threads", {})["id"] + "/turns"
+        for value, code in [
+            ("x" * 33000, 413),
+            ("x" * 2001, 422),
+            ("   ", 422),
+            ("hidden\u202econtent", 422),
+        ]:
+            self.post(path, dict(message_id="a", text=value), code)

@@ -2,11 +2,10 @@
 
 import os
 
-
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-
 from app.api.auth import customer, staff, start_session
+from app.commerce.records import Line
 from app.commerce import actions, policy, store
 from app.contracts import Contract, Text
 from app.privacy import SECRET
@@ -45,9 +44,6 @@ def select(key: str, request: Request, response: Response):
     if not user:
         raise HTTPException(404, "Customer unavailable")
     return start_session(user, request, response)
-
-
-from app.commerce.records import Line
 
 
 class Receipt(Contract):

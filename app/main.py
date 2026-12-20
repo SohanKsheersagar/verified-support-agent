@@ -30,6 +30,10 @@ async def invalid_request(request, exc):
 @app.middleware("http")
 async def guard(request: Request, call_next):
     if request.method != "GET":
+        if request.url.path != "/voice/transcribe":
+            length = request.headers.get("content-length", "")
+            if not length.isascii() or not length.isdigit() or len(length) > 8 or int(length) > 32768:
+                return JSONResponse({"detail": "Please send a shorter request."}, 413)
         origin = request.headers.get("origin")
         if origin and origin != str(request.base_url).rstrip("/"):
             return JSONResponse({"detail": "Invalid origin"}, 403)

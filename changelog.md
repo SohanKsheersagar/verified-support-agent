@@ -59,3 +59,8 @@
 ## 2026-12-19 · Portal workflows
 
 - Added the showcase customer picker, My orders, fee preview and confirmation, and the staff request panel. All portal modules passed Node syntax checks. All 38 Python tests and 32 offline text cases passed. Interactive browser testing remains outstanding.
+
+## 2026-12-19 · Review and monitoring
+
+- Preserved exception fees, added inspection and refund declines, held failed refunds for review and limited non-audio request sizes. Added staff counters for open requests, store lookups, malformed drafts and reported input tokens.
+- Passed 40 tests with local models and syntax checks for each portal module. The counters cover stored decisions and cannot reconstruct every retry.

@@ -14,7 +14,7 @@ from app.llm.gateway import generate
 
 def evaluate(turn):
     start = perf_counter()
-    trace = {"policy": "v2"}
+    trace = {"policy": "v3"}
 
     def elapsed():
         return round((perf_counter() - start) * 1000, 2)
@@ -31,7 +31,10 @@ def evaluate(turn):
         with transaction() as db:
             record = lookup(db, turn["customer_id"], question, route.reason)
         trace.update(lookup=record.model_dump(), provider="store", input_tokens=0, verified=True)
+        if record.intent == "refund_status" and record.failed_refund:
+            return finish("review", "failed_refund", draft=record.answer)
         if record.intent == "return_check" and record.records and not record.policy_wording:
+            trace["verified"] = False
             return finish("review", "missing_evidence")
         if os.getenv("AUTO_REPLY") != "true":
             return finish("review", "approval_required", draft=record.answer)

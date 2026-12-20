@@ -22,6 +22,7 @@ class Lookup(Contract):
     records: list[str]
     snapshot: Text
     answer: Text = Field(max_length=2000)
+    failed_refund: bool
     llm_answer: None = None
 
 
@@ -89,6 +90,7 @@ def lookup(db, customer_id, question, intent):
         membership_at_purchase=rows[0]["membership"] if rows else None,
         policy_version=policy.VERSION if wording else None,
         policy_wording=wording,
+        failed_refund=any(c["refund_status"] == "Failed" for row in rows for c in row["cases"]),
         records=[r["id"] for r in rows],
         snapshot=version(rows),
         answer=answer,

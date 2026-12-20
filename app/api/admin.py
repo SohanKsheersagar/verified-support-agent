@@ -21,10 +21,19 @@ def queue(user=Depends(staff)):
                          ORDER BY CASE t.state WHEN 'escalate' THEN 0 WHEN 'review' THEN 1
                          WHEN 'running' THEN 2 WHEN 'queued' THEN 3 ELSE 4 END, t.created DESC""")
         worker = db.one("SELECT updated FROM heartbeat WHERE id='worker'")
+        pending = db.one(
+            "SELECT COUNT(*) AS n FROM service_cases WHERE state IN ('staff_review','return_created','awaiting_approval')"
+        )
     counts = {}
+    lookups = invalid = inputs = 0
     checked = verified = handoffs = 0
     for row in rows:
         trace = json.loads(row.pop("trace"))
+        lookups += trace.get("provider") == "store"
+        invalid += trace.get("decision", {}).get("reason") == "invalid_output"
+        tokens = trace.get("input_tokens")
+        if type(tokens) is int and tokens >= 0:
+            inputs += tokens
         checked += "verified" in trace
         verified += trace.get("verified") is True
         handoffs += row.pop("reviewer") is not None or row["state"] in ("review", "escalate")
@@ -36,6 +45,10 @@ def queue(user=Depends(staff)):
 
     return dict(
         turns=rows,
+        lookups=lookups,
+        invalid_outputs=invalid,
+        reported_input_tokens=inputs,
+        pending_requests=pending["n"],
         counts=counts,
         heartbeat=worker and worker["updated"],
         verified=verified,

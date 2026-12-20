@@ -120,6 +120,8 @@ export async function refreshStaff(isCurrent = () => true) {
   const labels = { escalate: 'Escalated', review: 'In review' };
   const metrics = counts.map((state) => (labels[state] || state[0].toUpperCase() + state.slice(1)) + ' · ' + (queue.counts?.[state] || 0));
   metrics.push(queue.p50_ms == null ? 'p50 · Unavailable' : 'p50 · ' + Math.round(queue.p50_ms) + ' ms');
+  metrics.push('Order requests · ' + queue.pending_requests, 'Store lookups · ' + queue.lookups,
+    'Invalid drafts · ' + queue.invalid_outputs, 'Reported input tokens · ' + queue.reported_input_tokens);
   metrics.push('Oldest wait · ' + queue.oldest_wait_s + ' s');
   metrics.push('Verified · ' + queue.verified + ' of ' + queue.checked + ' checked');
   metrics.push('Handed off · ' + queue.handoffs + ' of ' + queue.decided + ' decided');

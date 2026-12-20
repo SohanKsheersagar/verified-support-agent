@@ -105,8 +105,8 @@ function staffRequest(record) {
   card.append(label);
   const actions = {
     staff_review: {accept: 'Accept request', decline: 'Decline'},
-    return_created: {inspect: 'Confirm inspection passed'},
-    awaiting_approval: {approve_refund: 'Approve simulated refund of ' + total},
+    return_created: {inspect: 'Confirm inspection passed', decline: 'Decline after inspection'},
+    awaiting_approval: {approve_refund: 'Approve simulated refund of ' + total, decline: 'Decline refund'},
   };
   for (const [action, name] of Object.entries(actions[record.state])) {
     card.append(button(name, async () => {

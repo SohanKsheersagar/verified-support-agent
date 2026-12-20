@@ -80,6 +80,7 @@ def preview(line, details):
         outcome = "blocked"
         explanation = "These units are already covered by a request or unavailable."
     elif details.kind == "return":
+        fee = 0 if details.reason in ("wrong", "damaged", "defective") else 795
         if not wording or not limit:
             explanation = "We need staff to verify the delivery and return terms."
         elif line["final_sale"]:
@@ -89,12 +90,13 @@ def preview(line, details):
         elif details.reason in ("used", "other"):
             explanation = "Staff must check the item condition."
         else:
-            fee = 795 if details.reason == "unused" else 0
             outcome = "eligible"
             explanation = (
                 f"Return by {limit}. Label fee {money(fee)}. "
                 "Refunds require inspection and staff approval."
             )
+    if details.kind == "return" and outcome == "staff_review":
+        explanation += f" If approved, the return label fee is {money(fee)}."
     snapshot = dict(
         line=line,
         details=details.model_dump(),
