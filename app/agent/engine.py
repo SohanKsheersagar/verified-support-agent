@@ -10,7 +10,7 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.types import interrupt
 
 from app.agent.checkpoints import pause
-from app.agent import context
+from app.agent import context, memory
 from app.agent.policy import triage
 from app.agent.telemetry import span
 from app.agent.verification import check
@@ -39,17 +39,17 @@ def finish(state, reason, reply="", source="", draft=""):
 def route(s):
     t = s["turn"]
     decision = triage(t["question"], t, public_articles(catalog()), prior=t["ownership"])
-    reason = decision.reason
+    t, reason = memory.follow_up(t, decision.reason, s["trace"])
     s["trace"].update(intent=reason, similarity=decision.similarity)
     if reason in LOOKUPS and t.get("customer_id"):
-        return {"branch": "store"}
+        return {"branch": "store", "turn": t}
     if decision.route == "candidate":
         return {"branch": "faq", "source": reason}
     if decision.route == "clarify":
         s["trace"]["template"] = "clarify"
         return finish("published", reason, decision.reply)
     if reason == "uncertain" and len(t["question"]) <= 400:
-        return {"branch": "manuals"}
+        return {"branch": "manuals", "turn": t}
     return finish(decision.route, reason)
 
 
@@ -174,7 +174,11 @@ def evaluate(turn):
     config = {"configurable": {"thread_id": turn.get("id") or uuid4().hex}}
     saver = InMemorySaver()
     graph = workflow.compile(checkpointer=saver)
-    safe = {k: turn[k] for k in ("question", "tier", "ownership", "customer_id") if k in turn}
+    safe = {
+        k: turn[k]
+        for k in ("question", "tier", "ownership", "customer_id", "thread_id", "created")
+        if k in turn
+    }
     out = graph.invoke({"turn": safe, "trace": {"policy": "v4", "workflow": "langgraph"}}, config)
     trace = out["trace"]
     result = dict(out["result"], trace=trace)

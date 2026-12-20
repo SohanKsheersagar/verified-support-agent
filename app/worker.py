@@ -63,10 +63,17 @@ def _finish(turn, result):
         if state == "published":
             from app.knowledge.catalog import current
 
-            if "lookup" in result["trace"]:
+            from app.agent.memory import current as current_reference
+
+            binding = result["trace"].get("memory")
+            if binding and not current_reference(db, turn, binding):
+                valid = False
+            elif "lookup" in result["trace"]:
                 from app.commerce.lookup import current_lookup
 
-                valid = current_lookup(db, turn, result)
+                valid = current_lookup(
+                    db, dict(turn, question=binding["reference"]) if binding else turn, result
+                )
             elif result["trace"].get("retrieval") == "hybrid":
                 from app.knowledge.passages import article
 

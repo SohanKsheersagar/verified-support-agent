@@ -109,3 +109,8 @@
 
 - A separate 24-question synthetic audit exposed three incorrect reader suggestions out of four. Removed reader authority and added a regression test. Hold noncanonical manual questions for staff with the top three current sections. All 64 independent cases now go to staff, including 36 answerable cases.
 - Updated the spec, setup, benchmark and operations guide. Passed 61 Python tests, the 32 policy fixtures, and portal syntax checks. Broad manual automation remains blocked pending better coverage checks and fresh blind review.
+
+## 2026-12-20 · Bounded turn memory and live drafting
+
+- Added same-thread product and order follow-ups from the immediately preceding verified turn, bounded to 30 minutes and revalidated at publication. Nine graph and memory integration tests passed locally.
+- Ran two consented public synthetic examples with gemini-3.5-flash-lite on the project reported as billing disabled. RET-1 verified at 1,072 ms and 148/286 prompt/total tokens. PK-101 compatibility produced a paraphrase held for review at 1,145 ms and 187/368 tokens. No live customer data, billing lookup or persistent provider change.
