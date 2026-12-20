@@ -46,3 +46,25 @@ Only 15 questions have reference articles. Additional tests cover altered drafts
 ## Commerce regression suite
 
 Run `HF_HUB_OFFLINE=1 .venv/bin/python -m unittest tests.test_commerce tests.test_providers`. These use a temporary store and stub hosted generation. Include split shipments, partial refunds, owner isolation, altered confirmations, inspection failures, replay, prompt injection, output shape and mid-turn evidence changes. Check both the visible reply and database effects. The 32 FAQ/routing examples are a separate baseline. They do not measure commerce coverage. Before launch, collect independently labeled paraphrases, mixed requests and real speech with consent. Hold out whole customers, remove identifiers and measure missed escalations and unsafe sends separately from accuracy.
+
+## Continuous evaluation
+
+The [workflow](../.github/workflows/evaluate.yml) runs on main pushes, pull requests and manual dispatch. It prepares the public CPU encoder, then runs unit tests and the [offline gates](../evals/ci.py) with hosted inference disabled. It also checks UI syntax and Compose configuration.
+
+~~~sh
+HF_HUB_OFFLINE=1 LLM_PROVIDER=offline .venv/bin/python -m unittest
+HF_HUB_OFFLINE=1 LLM_PROVIDER=offline .venv/bin/python -m evals.ci
+~~~
+
+The gates replay 32 routing cases and [both owner decisions](review.md). Minimum Recall@5 counts are 54/54 on templated test positives, 22/24 on challenges and 12/12 on the audit. Unexpected publication or stale reviewed evidence fails the run. Always inspect send counts alongside these checks. A conservative system can meet the retrieval thresholds while referring most cases to staff.
+
+## Optional hosted measurement
+
+Only with billing disabled and explicit permission, run `.venv/bin/python -m evals.live_gemini --billing-disabled`. The flag records operator confirmation. It cannot inspect billing. The script sends two synthetic public evidence examples. It is excluded from CI.
+
+| Evidence | gemini-3.5-flash-lite outcome | Elapsed ms | Prompt tokens | Total tokens |
+|---|---|---:|---:|---:|
+| RET-1 | Verified | 1072 | 148 | 286 |
+| PK-101 compatibility | Paraphrase held | 1145 | 187 | 368 |
+
+The provider reported 335 prompt and 654 total tokens across two calls. This measures usage only. The offline demo can send the exact approved compatibility passage even though a hosted rewrite requires review.

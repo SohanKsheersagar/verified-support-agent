@@ -2,11 +2,13 @@
 
 Local synthetic support demo. The customer portal and staff console share one login page. A background worker processes each question. The default offline mode uses approved answers. Optional drafting supports Gemini, LangChain and OpenAI-compatible endpoints.
 
+[Run with Docker and monitoring](docs/deployment.md) · [Human review](docs/review.md) · [Evaluation gates](docs/evaluations.md)
+
 ## See the retrieval pipeline
 
 [System walkthrough](SPEC.md) · [Hybrid retrieval design](docs/integration.md) · [Measured results](docs/benchmark.md)
 
-The LangGraph worker chooses public manuals, approved FAQ evidence, authenticated store records or a human handoff. The synthetic knowledge base has 758 searchable sections. On 54 answerable templated test queries, dense search ranked the expected section first 34 times. Rank fusion reached 47. Entity expansion and reranking reached 54. The stricter publication gate automatically released one of those 54. It held all 64 separately authored manual questions for human review. See [independent results](docs/benchmark.md) and [operational decisions](docs/operations.md).
+The LangGraph worker chooses public manuals, approved FAQ evidence, authenticated store records or a human handoff. The synthetic knowledge base has 758 searchable sections. On 54 answerable templated test queries, dense search ranked the expected section first 34 times. Rank fusion reached 47. Entity expansion and reranking reached 54. The stricter publication gate automatically released two of those 54. It held all 64 separately authored manual questions for human review. See [independent results](docs/benchmark.md) and [operational decisions](docs/operations.md).
 
 For a clean installation follow [setup](docs/setup.md), including the local BGE download. In the prepared workspace run `.venv/bin/python -m app.demo --showcase`. Sign in as Asha. Use a new conversation after each staff handoff.
 

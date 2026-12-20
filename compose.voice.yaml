@@ -1,0 +1,6 @@
+services:
+  api:
+    image: trailhead-voice:local
+    build:
+      context: .
+      dockerfile: deploy/voice.Dockerfile

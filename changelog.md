@@ -124,3 +124,8 @@
 
 - Added a non-root CPU image, Compose services for PostgreSQL, initialization, API, worker and aggregate monitoring, Prometheus storage and alert rules. Verified the private metrics boundary and brought up the text stack.
 - Added the GitHub Actions workflow with offline safety and retrieval gates, CPU dependencies, model caching, UI syntax checks and Compose validation.
+
+## 2026-12-20 · Voice deployment and release verification
+
+- Added an optional local speech image and a synthetic HTTP smoke test. Confirmed the Cloud C12 reply, same-thread care follow-up, English WAV transcription, published tracking answer, playback, Prometheus scrape and four loaded rules. No physical microphone test.
+- All 72 local tests and [the initial hosted workflow](https://github.com/SohanKsheersagar/verified-support-agent/actions/runs/50623943605) passed. The rerun sent two of 54 templated positives and held all 64 challenge and audit cases. Updated benchmark timings and documented the gap between retrieval and release.

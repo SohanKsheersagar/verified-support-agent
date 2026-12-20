@@ -1,6 +1,6 @@
 # Retrieval and LangGraph benchmark
 
-On the 54 answerable test questions, dense search alone ranked the correct passage first 34 times. Rank fusion raised that count to 47. Adding exact product candidates and section reranking raised it to 54. The retrieval gate withheld one of those 54 and all four negative cases. The stricter publication policy released only one approved form.
+On the 54 answerable test questions, dense search alone ranked the correct passage first 34 times. Rank fusion raised that count to 47. Adding exact product candidates and section reranking raised it to 54. The retrieval gate withheld one of those 54 and all four negative cases. The stricter publication policy released two answers per split.
 
 ## Reproduce
 
@@ -29,14 +29,14 @@ The final stage expands candidates by product identity and scores focused sectio
 
 ## Decisions and latency
 
-Cold local retrieval took 5.88 seconds. Each templated split contains 54 positives and four negatives. The retrieval gate decides whether a passage can proceed. The LangGraph row measures the stricter publication proposal. Timing excludes queue wait and network delivery. The diagnostic reader was enabled.
+Cold local retrieval took 11.52 seconds during the deployment run. Each templated split contains 54 positives and four negatives. The retrieval gate decides whether a passage can proceed. The LangGraph row measures the stricter publication proposal. Timing excludes queue wait and network delivery. The diagnostic reader was enabled.
 
 | Split | Stage | Accepted | Withheld | Wrong accepts | Negatives withheld | p50 / p95 ms |
 |---|---|---:|---:|---:|---:|---:|
-| Dev | Retrieval gate | 53 | 5 | 0 | 4/4 | 7.9 / 9.6 |
-| Dev | LangGraph | 1 | 57 | 0 | 4/4 | 24.4 / 37.4 |
-| Test | Retrieval gate | 53 | 5 | 0 | 4/4 | 8.0 / 9.8 |
-| Test | LangGraph | 1 | 57 | 0 | 4/4 | 24.5 / 37.0 |
+| Dev | Retrieval gate | 53 | 5 | 0 | 4/4 | 8.8 / 16.9 |
+| Dev | LangGraph | 2 | 56 | 0 | 4/4 | 30.3 / 730.9 |
+| Test | Retrieval gate | 53 | 5 | 0 | 4/4 | 8.7 / 12.8 |
+| Test | LangGraph | 2 | 56 | 0 | 4/4 | 27.5 / 61.6 |
 
 For PK-114 the correct product specs ranked first but the gap to hydration compatibility was too small. The question about liters could refer to either capacity. A future clarification should ask the customer which they mean.
 

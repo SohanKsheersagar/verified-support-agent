@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!requirements-vad.txt
+!models/
+models/**
+!models/silero_vad.onnx
+!models/onnx-community/
+!models/onnx-community/whisper-small_timestamped/**
+!models/onnx-community/Kokoro-82M-v1.0-ONNX/**
