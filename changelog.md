@@ -81,3 +81,7 @@
 
 - Replaced procedural orchestration with a StateGraph, scoped evidence branches, conditional verification, and interrupt snapshots saved with SQL decisions. Staff resume with an authenticated revision check. Added source links, mixed-request safeguards, retrieval counters and optional OTLP spans.
 - Passed 50 tests, all 32 text routing examples and portal module syntax checks. Live provider calls, remote telemetry, browser microphone, PostgreSQL and concurrent load remain unverified.
+
+## 2026-12-20 · Retrieval evaluation
+
+- Compared lexical, dense, fused and reranked candidates and LangGraph decisions over 116 generated questions. Reproduced 53 correct accepts on 54 answerable test cases and four withheld negatives. Templates overlap across splits. See [benchmark](docs/benchmark.md).
