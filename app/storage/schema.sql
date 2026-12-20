@@ -23,3 +23,31 @@ CREATE UNIQUE INDEX IF NOT EXISTS active_turn ON turns(thread_id) WHERE state IN
 CREATE INDEX IF NOT EXISTS pending_turn ON turns(state,due,created);
 CREATE INDEX IF NOT EXISTS thread_history ON turns(thread_id,created);
 CREATE TABLE IF NOT EXISTS heartbeat(id TEXT PRIMARY KEY, updated DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS orders(
+    id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES accounts(id),
+    membership TEXT NOT NULL, placed TEXT NOT NULL, currency TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS customer_orders ON orders(customer_id,placed);
+CREATE TABLE IF NOT EXISTS order_lines(
+    id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id),
+    item TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity>0),
+    unit_cents INTEGER NOT NULL CHECK(unit_cents>0), final_sale INTEGER NOT NULL,
+    shipment TEXT NOT NULL, status TEXT NOT NULL, delivered TEXT, tracking TEXT
+);
+CREATE TABLE IF NOT EXISTS service_cases(
+    id TEXT PRIMARY KEY, line_id TEXT NOT NULL REFERENCES order_lines(id),
+    kind TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity>0),
+    reason TEXT NOT NULL, state TEXT NOT NULL, fee_cents INTEGER NOT NULL,
+    policy_version TEXT NOT NULL, created DOUBLE PRECISION NOT NULL,
+    decision_by TEXT REFERENCES accounts(id), decision_note TEXT, decided DOUBLE PRECISION
+);
+CREATE INDEX IF NOT EXISTS line_cases ON service_cases(line_id);
+CREATE TABLE IF NOT EXISTS refunds(
+    id TEXT PRIMARY KEY, case_id TEXT UNIQUE NOT NULL REFERENCES service_cases(id),
+    cents INTEGER NOT NULL CHECK(cents>=0), status TEXT NOT NULL, updated TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS service_events(
+    id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES service_cases(id),
+    actor TEXT NOT NULL REFERENCES accounts(id), action TEXT NOT NULL,
+    note TEXT NOT NULL, created DOUBLE PRECISION NOT NULL
+);

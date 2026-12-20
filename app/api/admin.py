@@ -3,7 +3,8 @@ import math
 import time
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import Field
+from app.contracts import Contract, Text
 
 from app.api.auth import staff
 from app.storage.db import transaction
@@ -68,11 +69,11 @@ def detail(key: str, user=Depends(staff)):
     return row
 
 
-class Review(BaseModel):
+class Review(Contract):
     release: bool = False
     revision: int
-    reply: str = Field(min_length=1, max_length=2000)
-    reason: str = Field(min_length=1, max_length=500)
+    reply: Text = Field(min_length=1, max_length=2000)
+    reason: Text = Field(min_length=1, max_length=500)
 
 
 @router.post("/turns/{key}/review")

@@ -1,13 +1,28 @@
 """Start the loopback-only application with a local queue worker."""
 
+import argparse
+import os
 import subprocess
 import sys
 import uvicorn
 
 from app.storage.accounts import seed
+from app.settings import ROOT
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--showcase", action="store_true", help="Isolated fictional accounts with customer picker"
+    )
+    if parser.parse_args().showcase:
+        os.environ.update(
+            DATABASE_URL="",
+            SUPPORT_DB=str(ROOT / ".local/showcase.sqlite3"),
+            SUPPORT_SHOWCASE="true",
+            LLM_PROVIDER="offline",
+            AUTO_REPLY="true",
+        )
     credentials = seed()
     if credentials:
         print("New demo accounts · save these one-time credentials locally", flush=True)

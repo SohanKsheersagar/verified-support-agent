@@ -85,3 +85,11 @@ class ProviderTests(unittest.TestCase):
         self.assertNotIn("CARE-1", prompt)
         self.assertEqual(prompt.count(self.turn["question"]), 1)
         self.assertIn(self.proposal["draft"], prompt)
+
+    @patch("app.llm.langchain_chat.invoke")
+    def test_reject_untrusted_output(self, invoke):
+        os.environ.update(LLM_PROVIDER="langchain", LLM_MODEL="openai:test")
+        for extra in [{"answerable": 1}, {"tool": "refund"}, {"draft": "a" * 2001}, {"quote": "\x00"}]:
+            invoke.return_value = (json.dumps(self.proposal | extra), 100, 70)
+            result = evaluate(self.turn)
+            self.assertEqual((result["reason"], result["reply"]), ("invalid_output", ""))

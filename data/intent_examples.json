@@ -43,5 +43,30 @@
     "My gift card arrived late.",
     "I am unable to sign in to my account.",
     "How do you prevent fraudulent transactions?"
+  ],
+  "order_status": [
+    "Where is my order?",
+    "Track my parcel for me",
+    "Has my order shipped yet?",
+    "When can I expect my delivery?",
+    "What is the status of my order?"
+  ],
+  "refund_status": [
+    "Where is my refund?",
+    "Has the refund been processed yet?",
+    "How much of my order was refunded?",
+    "Check the status of my refund"
+  ],
+  "return_check": [
+    "Can I return my order?",
+    "When does my return window expire?",
+    "I'd like to return an item",
+    "Is my order eligible for a return?"
+  ],
+  "delivery_issue": [
+    "My parcel is marked delivered but I never received it",
+    "My order was lost in shipping",
+    "The wrong item was sent",
+    "I need to replace a broken product"
   ]
 }

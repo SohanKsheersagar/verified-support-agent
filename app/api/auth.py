@@ -3,7 +3,8 @@ import secrets
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import Field
+from app.contracts import Contract
 
 from app.storage.accounts import digest
 from app.storage.db import transaction
@@ -11,7 +12,7 @@ from app.storage.db import transaction
 router = APIRouter()
 
 
-class Login(BaseModel):
+class Login(Contract):
     account: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=128)
 
@@ -51,6 +52,10 @@ def login(data: Login, request: Request, response: Response):
     salt, expected = user.pop("password").split(".") if user else ("unknown", "")
     if not secrets.compare_digest(expected, digest(data.password, salt)):
         raise HTTPException(401, "Invalid account or password")
+    return start_session(user, request, response)
+
+
+def start_session(user, request, response):
     token = secrets.token_urlsafe(32)
     with transaction(write=True) as db:
         db.execute("DELETE FROM sessions WHERE expires<=? OR id=?", (time.time(), session_id(request)))

@@ -7,6 +7,7 @@ import signal
 import sqlite3
 from uuid import uuid4
 
+from app.contracts import DecisionRecord
 from app.storage.db import initialize, transaction
 
 LEASE_SECONDS = 120
@@ -24,7 +25,7 @@ def _claim():
         )
         lock = " FOR UPDATE OF t SKIP LOCKED" if db.postgres else ""
         turn = db.one(
-            """SELECT t.*, h.ownership, a.tier FROM turns t
+            """SELECT t.*, h.ownership, h.customer_id, a.tier FROM turns t
                          JOIN threads h ON h.id=t.thread_id JOIN accounts a ON a.id=h.customer_id
                          WHERE t.state IN ('queued','running') AND t.due<=?
                          ORDER BY t.created,t.id LIMIT 1""" + lock,
@@ -61,7 +62,19 @@ def _finish(turn, result):
         if state == "published":
             from app.knowledge.catalog import current
 
-            if not result["reply"] or not current(result["source"], result["trace"]):
+            if "lookup" in result["trace"]:
+                from app.commerce.lookup import current_lookup
+
+                valid = current_lookup(db, turn, result)
+            else:
+                from app.agent.policy import CLARIFY
+                from app.knowledge.catalog import catalog
+
+                source = result["source"]
+                expected = catalog().get(source, {}).get("answer") if source else CLARIFY
+                valid = current(source, result["trace"]) and result["reply"] == expected
+            if not result["reply"] or not valid:
+                result["trace"]["verified"] = False
                 state, reason = "review", "Publication evidence unavailable"
         if state in ("review", "escalate"):
             db.execute("UPDATE threads SET ownership=? WHERE id=?", (state, turn["thread_id"]))
@@ -69,6 +82,15 @@ def _finish(turn, result):
             raise ValueError("Unknown worker decision")
         now = time.time()
         trace = result.get("trace", {})
+        trace["decision"] = DecisionRecord(
+            turn_id=turn["id"],
+            customer_id=turn["customer_id"],
+            state=state,
+            reason=reason or state,
+            answer=result.get("reply") if state == "published" else None,
+            llm_answer=trace.pop("llm_answer", None),
+            verified=bool(trace.get("verified") and reason != "Publication evidence unavailable"),
+        ).model_dump()
         trace.update(
             attempt=turn["attempts"],
             wait_ms=round((turn["due"] - LEASE_SECONDS - turn["created"]) * 1000),

@@ -5,6 +5,7 @@ import hashlib
 import secrets
 
 from app.settings import ROOT
+from app.commerce.store import seed_store
 from app.storage.db import initialize, transaction
 
 
@@ -33,6 +34,7 @@ def seed():
             role = "staff" if person["id"] == "admin" else "customer"
             if provision(db, person["id"], person["name"], person["tier"], role, password):
                 credentials.append((person["id"], password))
+        seed_store(db)
     return credentials
 
 

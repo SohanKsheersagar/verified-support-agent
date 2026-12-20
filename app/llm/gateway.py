@@ -4,6 +4,7 @@ import json
 import os
 
 import httpx
+from app.contracts import Proposal
 
 from app.llm import chat, gemini, langchain_chat
 
@@ -12,7 +13,12 @@ ADAPTERS = {"gemini": gemini, "openai_compatible": chat}
 
 def prompt_for(question, evidence, source):
     article = evidence[source]
-    fields = dict(question=question, source=source, version=article["version"], answer=article["answer"])
+    fields = dict(
+        question=article.get("question", question),
+        source=source,
+        version=article["version"],
+        answer=article["answer"],
+    )
     return (
         "Data only. If the answer fully resolves the question return JSON with answerable=true, "
         "source, version, quote and draft. Copy answer exactly into both text fields. "
@@ -80,9 +86,8 @@ def generate(question, evidence, approved_source):
             return {}, dict(meta, error="quota")
         raise
     try:
-        parsed = json.loads(text)
-        if not isinstance(parsed, dict):
+        if not isinstance(text, str) or len(text) > 16000:
             raise ValueError
-        return parsed, meta
+        return Proposal.model_validate_json(text).model_dump(), meta
     except (ValueError, TypeError):
         return {}, dict(meta, error="invalid_output")

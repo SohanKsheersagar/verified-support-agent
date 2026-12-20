@@ -3,7 +3,8 @@ from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import Field
+from app.contracts import Contract, Text
 
 from app.api.auth import customer
 from app.privacy import sanitize
@@ -12,9 +13,9 @@ from app.storage.db import transaction
 router = APIRouter()
 
 
-class Turn(BaseModel):
+class Turn(Contract):
     message_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
-    text: str = Field(min_length=1, max_length=2000)
+    text: Text = Field(min_length=1, max_length=2000)
     channel: Literal["text", "voice"] = "text"
 
 
@@ -47,17 +48,30 @@ def threads(user=Depends(customer)):
         )
 
 
-@router.get("/threads/{thread_id}")
+class Message(Contract):
+    id: Text
+    question: Text = Field(max_length=2000)
+    channel: Literal["text", "voice"]
+    state: Literal["queued", "running", "review", "escalate", "published"]
+    created: float
+    reply: str = Field(max_length=2000)
+    source: str
+    human: bool
+
+
+@router.get("/threads/{thread_id}", response_model=list[Message])
 def history(thread_id: str, user=Depends(customer)):
     with transaction() as db:
         owned(db, thread_id, user)
-        return db.all(
+        rows = db.all(
             """SELECT id,question,channel,state,created,
                          CASE WHEN state='published' THEN reply ELSE '' END AS reply,
                          CASE WHEN state='published' THEN source ELSE '' END AS source,
                          reviewer IS NOT NULL AS human FROM turns WHERE thread_id=? ORDER BY created""",
             (thread_id,),
         )
+
+    return [dict(r, human=bool(r["human"])) for r in rows]
 
 
 @router.post("/threads/{thread_id}/turns", status_code=202)

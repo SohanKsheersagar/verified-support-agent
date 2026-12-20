@@ -4,6 +4,8 @@ import os
 from time import perf_counter
 
 from app.agent.policy import triage
+from app.commerce.lookup import LOOKUPS, lookup
+from app.storage.db import transaction
 from app.agent.verification import check
 from app.knowledge.catalog import catalog, public_articles, version
 from app.knowledge.retrieval import retrieve
@@ -25,6 +27,15 @@ def evaluate(turn):
     public = public_articles(catalog())
     route = triage(question, turn, public, prior=turn["ownership"])
     trace.update(triage_ms=elapsed(), intent=route.reason, similarity=route.similarity)
+    if route.reason in LOOKUPS and turn.get("customer_id"):
+        with transaction() as db:
+            record = lookup(db, turn["customer_id"], question, route.reason)
+        trace.update(lookup=record.model_dump(), provider="store", input_tokens=0, verified=True)
+        if record.intent == "return_check" and record.records and not record.policy_wording:
+            return finish("review", "missing_evidence")
+        if os.getenv("AUTO_REPLY") != "true":
+            return finish("review", "approval_required", draft=record.answer)
+        return finish("published", route.reason, reply=record.answer)
     if route.route == "clarify":
         trace["template"] = "clarify"
         return finish("published", route.reason, route.reply)
@@ -42,6 +53,8 @@ def evaluate(turn):
     trace.update(meta, draft_ms=round(elapsed() - before, 2))
     if "error" in meta:
         return finish("review", meta["error"])
+    if meta.get("provider") != "offline":
+        trace["llm_answer"] = proposal.get("draft")
     problem = check(proposal, evidence, route.reason, trace)
     if problem:
         draft = proposal.get("draft")

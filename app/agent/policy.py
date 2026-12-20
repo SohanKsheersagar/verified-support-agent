@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from app.agent.intent import classify
 from app.knowledge.catalog import public_articles
 from app.privacy import WITHHELD
+from app.commerce.lookup import question_only
+
+CLARIFY = "What do you need help with?"
 
 
 @dataclass(frozen=True)
@@ -31,7 +34,7 @@ def triage(text, customer, public, prior=""):
     matches = [
         (key, a) for key, a in public.items() if question and normalize(a["question"]) == question
     ]
-    intent = None if matches else classify(text)
+    intent = None if matches else classify(question_only(text) or text)
     if intent and intent.label == "urgent":
         return Decision("escalate", "urgent", similarity=intent.similarity)
     if prior == "review":
@@ -40,9 +43,7 @@ def triage(text, customer, public, prior=""):
         return Decision("review", "vip")
     if intent:
         if intent.label == "clarify":
-            return Decision(
-                "clarify", "missing_detail", "What do you need help with?", intent.similarity
-            )
+            return Decision("clarify", "missing_detail", CLARIFY, intent.similarity)
         return Decision("review", intent.label, similarity=intent.similarity)
     if len(matches) != 1:
         return Decision("review", "conflicting_evidence")

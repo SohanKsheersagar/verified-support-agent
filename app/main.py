@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Depends, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import admin, auth, threads, voice
+from app.api import admin, auth, threads, voice, commerce
 from app.knowledge.catalog import catalog, approved, version
 from app.settings import ROOT
 from app.storage.db import initialize
@@ -19,6 +20,11 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    return JSONResponse({"detail": "Please check your details and try again."}, 422)
 
 
 @app.middleware("http")
@@ -46,6 +52,7 @@ def article(key: str, user=Depends(auth.current)):
     return item["title"] + "\n\n" + item["answer"]
 
 
+app.include_router(commerce.router)
 app.include_router(admin.router)
 app.include_router(voice.router)
 app.include_router(auth.router)

@@ -40,6 +40,12 @@ def classify(text):
     # Require a distinct lead before a clarification can reach the customer.
     if first == "urgent" and score >= 0.74:
         return Intent("urgent", round(best["urgent"], 4))
+    if (
+        first in {"order_status", "refund_status", "return_check"}
+        and score >= 0.79
+        and score - best[runner_up] >= 0.02
+    ):
+        return Intent(first, round(score, 4))
     if first == "clarify" and score >= 0.78 and score - best[runner_up] >= 0.05:
         return Intent("clarify", round(score, 4))
     if first == "payment" and score >= 0.75:

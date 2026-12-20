@@ -49,3 +49,9 @@
 
 - Added optional LangChain chat model initialization behind the existing gateway. Kept native Gemini, OpenAI-compatible and offline modes. Added separate provider input usage when reported.
 - Sent only the selected source, its full answer, version and one question. The four existing FAQ prompt bodies dropped from 1,329 to 461 tokens with o200k_base and local top-three retrieval. Excludes provider envelopes and output. Six provider tests passed. Initialized a real LangChain OpenAI client with mocked invocation. No hosted requests.
+
+## 2026-12-19 · Authenticated commerce and validation
+
+- Added synthetic order, shipment and refund reads with owner checks, live policy previews, explicit confirmation, staff decisions and audit events. Added the isolated showcase switch.
+- Bound prompts to one approved FAQ, validated model JSON, rechecked facts before publication and separated staff traces from public replies.
+- The baseline suite and ten focused commerce/provider tests passed locally on SQLite. Real payment and carrier connections remain outside this demo.
