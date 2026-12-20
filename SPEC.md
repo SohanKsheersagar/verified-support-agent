@@ -1,73 +1,115 @@
-# Unified support agent
+# Trailhead Outfitters · Support system specification
 
-19 December 2026 · Local demo implemented · [Run it](README.md)
+20 December 2026 · Policy v4 · Local demonstration with synthetic data
 
-**Recommendation** — Build one FastAPI application in `support/` from scratch with a fictional outdoor store. A customer can type, speak, switch channels mid-conversation, and return to the same ticket. An administrator can see how each answer was produced and take over when evidence is incomplete.
+## 1. Product outcome
 
-Start with the [routing policy](docs/policy.md) and [evaluation workflow](docs/evaluations.md). Read the [integration design](docs/integration.md) for source files, contracts and failure handling. The [build checklist](docs/plan.md) defines the order and acceptance tests. Edit this file first when changing scope.
+A customer asks a question in chat or confirms a microphone transcript. The agent finds the relevant public instructions or checks the customer's records. It gives a short, supported answer, asks for missing information, or holds the conversation for staff. A customer can preview a return and explicitly confirm it. Staff inspect the evidence, handle exceptions and control refunds.
 
-## Commerce release
+The engineering question is whether the system can distinguish similar instructions, protect private facts, and stop when evidence is too weak. The [benchmark](docs/benchmark.md) separates search quality from the decision to send. [Setup](docs/setup.md) and [phase status](docs/plan.md) explain how to reproduce the demonstration.
 
-Read the [store specification, policy, sample orders and release gates](docs/commerce.md). The local worker can check shipment status, refund status and return eligibility against the signed-in customer’s records. For writes the customer opens My orders, previews the terms and confirms. Only an eligible return can open without staff review. Staff inspect returns, approve simulated refunds and resolve exceptions. The model cannot execute transactions.
+## 2. Where each answer comes from
 
-Customer wording should identify the item, explain the result and give one useful next step. Preserve exact amounts and dates. Keep internal policy text, prompts and draft decisions in staff views. The proposed membership windows are 30, 45 and 60 days from delivery for Standard, Plus and Summit.
+| Customer request | Authority | Processing path | Customer outcome |
+|---|---|---|---|
+| Which cover fits PK-101 in a downpour? | Active product manual | Hybrid retrieval → rerank → draft → verify | Cloud C12 recommendation with a link to the compatibility section |
+| My bottle drips around the cap. What should I check first? | Public troubleshooting guide | Retrieve by meaning without a product code → compare relevance and margin | Approved guide or staff review |
+| Is return shipping always free? | Versioned RET-1 | Exact question → public FAQ retrieval → whole-answer check | All exceptions and the $7.95 fee |
+| Where is my order TH-1001? | Signed-in customer's order lines | Scoped SQL read → deterministic rendering → re-read | Separate status for jacket and daypack |
+| Can I return my order TH-2001? | Delivery, membership at purchase, final-sale flag and RET-v1 | Scoped read → calculate dates → recheck | Fleece deadline and mug exception |
+| Open a return for one jacket | Customer confirmation and current order state | Preview → confirm → transactional eligibility check | Return receipt or review case |
+| I was charged twice | Priority support staff | Escalate → interrupt → staff response | Priority handoff, with no automatic refund |
 
-## What the first demo should prove
+Product documents are a good use of retrieval-augmented generation (RAG). Product names overlap, accessories vary by variant, and customers describe problems in their own words. Staff can update a manual without retraining the model. A similarity score cannot establish ownership, compute a deadline or authorize a payment. Those decisions use session identity, exact records and code.
 
-1. A signed-in customer asks “Is return shipping always free?” by microphone.
-2. The browser displays the final transcript. The server retrieves the public returns article. The offline worker uses the approved answer. Optional model drafting must match the evidence.
-3. The answer must preserve the exceptions for defective, damaged or incorrect items and the $7.95 fee otherwise. The system checks each claim against the current article. Only a passing answer appears in chat and plays through Kokoro. The customer can open the source.
-4. The customer types “Can you waive it for me?” in the same thread. The agent cannot grant a waiver. It records a handoff and shows the ticket reference.
-5. An admin signs in, locates the thread, sees timings, sources and the handoff reason, and replies. The customer sees that reply once, labeled as human.
-6. Replay step 2 with a draft claiming all returns are free. The admin can inspect the rejected claim. No part of that draft reaches the customer, including audio.
+## 3. Runtime and trust boundaries
 
-## Decisions to review
+~~~mermaid
+flowchart TD
+  Voice[Microphone] --> STT[Local speech recognition]
+  STT --> Confirm[Editable transcript]
+  Confirm --> API
+  Chat[Typed question] --> API[FastAPI validation and owner check]
+  API --> Queue[(SQL turns)]
+  Queue --> Worker[Claim lease]
+  Worker --> Route{LangGraph route}
+  Route -->|approved FAQ| FAQ[Retrieve public answer]
+  Route -->|product or guide candidate| Manuals[Hybrid search and reranking]
+  Route -->|account status| Store[Customer-scoped database read]
+  Route -->|sensitive or uncertain| Human[Human interrupt]
+  Route -->|missing topic| Commit
+  FAQ --> Draft[Extract or call configured model]
+  Manuals -->|accepted| Draft
+  Manuals -->|weak or ambiguous| Human
+  Draft --> Verify[Check source version and full answer]
+  Verify -->|review| Human
+  Verify -->|eligible| Commit[Worker revalidation and fenced commit]
+  Store --> Commit
+  Store -->|exception| Human
+  Human --> Pause[(Turn and checkpoint)]
+  Pause --> Staff[Staff reply and resume]
+  Staff --> Published[(Published reply)]
+  Commit -->|current| Published
+  Commit -->|changed| Review[SQL staff review]
+  Published --> UI[Customer history and optional Kokoro audio]
+~~~
 
-| Question | Proposed first release | Consequence |
+FastAPI owns authentication, authorization and command inputs. The SQL queue owns delivery, retries and publication. LangGraph owns the decision within a claimed turn. The drafting model has no database tools, account privileges or ability to send. The staff portal uses a separate role. Customer and staff commands always cross an authenticated API boundary.
+
+## 4. One turn, step by step
+
+1. **Capture.** The portal sends typed text or a customer-checked transcript. Local Whisper converts speech into editable text. Silero can remove silence. Kokoro reads an already published reply aloud. English is the demonstration language. Hindi and Hinglish recognition remain experimental.
+2. **Accept.** [Thread endpoints](app/api/threads.py) validate strict fields, length, channel and message ID, check the signed-in owner, and redact detected credentials. Repeating an identical message ID returns the prior receipt. Conflicting input returns 409. A thread permits one queued or running turn at a time.
+3. **Claim.** The [worker](app/worker.py) records a heartbeat and leases a turn for 120 seconds. It reads membership-independent support tier and thread ownership from SQL. Only the sanitized question, tier, ownership and customer ID enter graph state. The LangGraph execution key is the turn ID. Conversation history and ownership live in SQL.
+4. **Route.** The [policy](app/agent/policy.py) checks sensitive input, existing staff control, exact FAQ candidates and local semantic intent. Mixed clauses get additional risk checks. VIP and sensitive work stays with staff. A missing topic gets a fixed clarification. An uncertain message up to 400 characters can attempt manual retrieval. A retrieval attempt alone gives no permission to publish.
+5. **Acquire evidence.** Each branch returns an answer candidate or an explicit disposition. The store branch uses deterministic templates. The FAQ and manual branches provide a source ID and evidence to the drafting node. The [retrieval design](docs/integration.md) details candidate generation and scoring.
+6. **Draft.** Offline mode extracts the approved passage. An optional provider receives one selected passage, ID, version and canonical topic. Manual generation can produce a conversational paraphrase for staff. The provider never sees the customer table, order history or full search results. The offline benchmark measures retrieval and routing without a hosted LLM.
+7. **Verify.** The [checker](app/agent/verification.py) requires an affirmative answerable field, expected source, unchanged version and an exact full quotation and draft for automatic sending. A fluent paraphrase can omit a condition. Staff must check it. Invalid output, missing evidence and quota errors stay private.
+8. **Pause or commit.** For review or escalation the graph calls interrupt. The worker saves the pause with the turn. For a proposed send it checks the lease, revision, thread ownership, reply and current source again. A stale result cannot overwrite another decision. Store replies are rendered again from current scoped records.
+9. **Deliver.** Only published responses appear in customer history. The source link resolves to an approved public passage. Drafts, candidate scores, staff reasons and snapshot payloads stay private. A staff reply is attributed to a person.
+10. **Observe.** Staff inspect the path, stage times, selected evidence, candidate IDs, rank scores, eligibility, verification and queue age. Optional OpenTelemetry spans cover the worker attempt and graph nodes. Application traces remain available without an external collector.
+
+## 5. Graph contract
+
+[StateGraph implementation](app/agent/engine.py) · [pause adapter](app/agent/checkpoints.py) · [integration tests](tests/test_graph.py)
+
+| Node | Inputs | Outputs and next step |
 |---|---|---|
-| What counts as a call? | English, Hindi and Hinglish browser input tests with tap to speak, transcript, stop playback and text fallback | Real phone numbers and inbound telephone routing require a separate integration. |
-| Which drafting provider? | Offline by default. [Gemini, LangChain or OpenAI-compatible](docs/choices.md) adapters are optional. Use local Whisper Small via ONNX, with whisper.cpp available as an alternative. | No transcription API key. Kokoro output remains English. |
-| What may be published automatically? | Four verified public FAQs and scoped store reads in the demo | Ambiguity prompts clarification or review. Failed refunds go to staff. |
-| Which business data? | Fresh synthetic customers, tickets and policies | Keep CX First’s separate store, currency, customers and simulated actions out of this dataset. |
-| Who operates it? | Implement a staff role for the admin console | One organization, no self-service staff signup. Customers can read only their own threads. |
-| Where does it run? | Local SQLite demo with optional PostgreSQL and pgvector | Local embeddings and Kokoro need model downloads, memory and CPU. Benchmark on the target machine. |
+| route | Sanitized turn and policy context | Branch selection, intent and similarity, or final disposition |
+| faq | Exact approved question and public catalog | Source and evidence for draft, or review |
+| manuals | Current question and approved corpus | Ranked passage IDs, acceptance, one selected block for draft, or review |
+| store | Customer ID from the session and a read intent | Typed lookup with current facts, wording and snapshot, or review |
+| draft | Selected source and evidence | Strict structured proposal plus provider metadata, or review |
+| verify | Proposal and matching approved evidence | Send proposal, rejection or required approval |
+| human | Held disposition and staff-provided reply | Resume returns the validated reply to the staff transaction |
 
-## Product requirements
+A graph run uses a per-turn in-memory checkpointer. Only the last interrupted state and its pending writes are serialized into graph_pauses. A fresh graph instance can restore them for Command(resume=...). The staff endpoint locks the thread and checks the revision first. It consumes the pause and publishes in one transaction. If publication rolls back, the pause remains. Legacy reviews and holds created by the worker after the graph ends can proceed through the SQL review path.
 
-- **Conversation** — Login, create or reopen a thread, see history and pending status, send one turn at a time, and recover after refresh. A voice transcript becomes one ordinary message. Ignore partial transcripts for answering.
-- **Knowledge** — Retrieve versioned public passages. Conversation history can resolve references but cannot establish facts. Show article titles and source links beside verified answers. Preserve eligibility, exclusions, units and timing. Ask a specific clarifying question when a required detail is missing.
-- **Verification** — Check the complete answer before display or synthesis. Missing support for even one claim blocks the whole answer. A match establishes textual support only. It cannot establish relevance, policy precedence or account eligibility by itself.
-- **Handoff** — Route legal, VIP, disputed, unsupported and action requests to a durable staff queue. Acknowledge only a saved handoff. No automatic refunds, replacements, account changes or other side effects. Staff own the thread until they close or release it.
-- **Admin** — Show waiting, running, failed, completed and review counts, oldest wait and worker heartbeat. Filter by time, status, channel and thread. Open a timeline with stage durations, model, retrieved sources, claim verdicts, errors, retries and final disposition. Show p50/p95 latency, verification pass rate and handoff rate with sample counts. Distinguish operational retries from human decisions.
-- **Voice** — Indicate listening, processing and speaking. Stop cancels capture or playback immediately. A denied microphone or speech failure leaves text usable. A new turn stops old audio. Do not automatically play historical messages.
-- **Free API use** — Use a dedicated project with billing disabled and verify free access for the drafting model before live testing. Set request limits and timeouts. No automatic paid fallback. Without credentials use fixtures explicitly labeled as demo data, or offer staff help in live mode.
+A crash before publication can replay computation, including a provider request. The worker fences the final write. This design does not promise exactly-once model billing or a checkpoint after every successful node. Checkpoint data is private application state. Restrict database writers, apply retention controls and test outstanding pauses before upgrading LangGraph or its serializer.
 
-Google lists free standard usage for [3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite). Free-tier content may be used for product improvement. Quotas vary by project. Use synthetic conversations and test audio only. Review [data terms](https://ai.google.dev/gemini-api/terms) and consent before any real customer pilot.
+## 6. Knowledge and commerce lifecycle
 
-## Configuration
+The [manual corpus](data/knowledge.jsonl) contains 250 products, eight public guides and two deliberately excluded records. The [generator](evals/build_corpus.py) writes deterministic records. Documents produce 758 independently retrievable, active public sections. Family-level rules vary capacity, materials, dimensions, compatibility and care by fictional variant. This is a controlled similarity problem with close alternatives. It is small enough for exact CPU vector search.
 
-The local `.env` is ignored. See `.env.example` for the template. Load configuration once on the server and worker. Paste the dedicated key locally only. Never import keys from sibling projects.
+FAQ approvals and corpus approval are separate. Any byte change to the corpus invalidates the current digest. An editor regenerates the candidate dataset, reviews the diff, confirms public scope, updates the approval digest in a reviewed change, restarts workers and reruns retrieval, exclusions and stale-source tests. Keep the previous approved data and digest together for rollback. Never auto-approve an import.
 
-```dotenv
-GEMINI_API_KEY=
-LLM_PROVIDER=offline
-LLM_MODEL=
-LLM_BASE_URL=
-LLM_API_KEY=
-VOICE_BACKEND=onnx
-SILERO_ONNX_MODEL=models/silero_vad.onnx
-WHISPER_CPP_BIN=whisper-cli
-WHISPER_CPP_MODEL=models/ggml-small.bin
-KOKORO_VOICE=af_heart
-DATABASE_URL=
-EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
-EMBEDDING_REVISION=5c38ec7c405ec4b44b94cc5a9bb96e735b38267a
-AUTO_REPLY=true
-USE_EMBEDDINGS=true
-```
+[Commerce specification](docs/commerce.md) covers signed-in ownership, 30/45/60-day windows, partial returns, fees, approvals and audit events. A product recommendation never reserves inventory. A customer must select the item and confirm a current preview. Processing acceptance for cancellations, exchanges, replacements, address changes or missing deliveries records a staff task. External fulfillment and financial settlement are outside this demo.
 
-The offline baseline pins the same model in code. See the evaluation guide for embedding details. Provide setup commands for database migration, test accounts, model downloads, indexing and launch with the first working build.
+## 7. Operating modes and failure handling
 
-## Release boundary
+| Condition | Required behavior |
+|---|---|
+| Normal installation | AUTO_REPLY and AUTO_MANUALS default to false. Staff review substantive replies. |
+| Isolated showcase | Local SQLite, customer picker, offline drafting and both automatic gates enabled. Staff still require a password. |
+| Missing or changed manual corpus | No approved manual answer. Hold the request. |
+| Low relevance, competing variants or unseen code | Withhold the proposed answer. Show the ranking to staff when available. |
+| Provider disabled or unavailable | Explicit offline mode extracts evidence. Invalid configuration or unavailable hosted service cannot silently choose a different model. |
+| Worker exception | Retry up to three total attempts. Exhaustion leads to staff review. |
+| Duplicate confirmation or stale reviewer | Return the existing receipt or reject the conflict. Do not repeat a transaction. |
+| Voice failure | Leave text usable. Never play an unverified model draft. |
 
-The first release is a local, synthetic-data demo. A production rollout, phone service, autonomous commerce tools, playbook editing and optional semantic verification remain separate decisions. Success requires the [acceptance scenarios](docs/plan.md) to pass, including a live provider and microphone check. No live result is implied by this design.
+## 8. Acceptance and deployment
+
+Run the [evaluation workflow](docs/evaluations.md). Demonstrate one supported product, a similar product, an excluded record, an ambiguous question, a cross-account request, an urgent mixed request and a staff resume. Report top-one accuracy, Recall@5 and MRR@5 separately from coverage and wrong sends. Repeat with independently authored questions before estimating user-facing quality.
+
+The current release is a local engineering demonstration. [Deployment gates](docs/plan.md) include privacy review, authenticated production integrations, independent relevance labels, human response quality assessment, load and failure testing, and alert delivery. No production traffic, real merchant connection or paid inference is required for the offline demonstration.

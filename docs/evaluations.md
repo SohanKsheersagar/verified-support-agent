@@ -12,7 +12,11 @@ A golden case is a question with an independently specified expected decision, s
 6. After privacy approval, sample consented real conversations in a controlled environment. Redact identifying details and secrets. Have staff label expected outcomes and resolve disagreements. Keep a later time window and separate customers for a blind test. Compare synthetic and real metrics separately. Run silently alongside human decisions before permitting any automatic topic. No real tickets or audio in the free-tier demo.
 7. Fine-tuning is optional. First fix missing knowledge, routing and retrieval. Only consider training if repeated errors persist and enough reviewed examples exist. Keep training separate from validation and blind testing.
 
-## Retrieval baseline
+## Hybrid retrieval and graph benchmark
+
+Run `HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark` after setup. Review the [stage comparison](benchmark.md) and [scoring rules](integration.md). The 116 questions cover products, guides and withheld examples. They are separate from the routing suite below. To reproduce the synthetic fixtures, run `.venv/bin/python -m evals.build_corpus` from a clean checkout. This rewrites both JSONL files. Check the diff and run `.venv/bin/python -m unittest tests.test_corpus tests.test_hybrid tests.test_graph`. Keep training, tuning and independent acceptance data separate.
+
+## FAQ retrieval baseline
 
 Local BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a. Encode title and answer together without a prefix. Prefix each query with `Represent this sentence for searching relevant passages: ` including the final space. Normalize 384-dimensional vectors. Rank by dot product, equivalent to cosine similarity here. Take the top three. The offline benchmark scores all queries including review cases to evaluate retrieval independently. Production should route sensitive inputs before retrieval.
 

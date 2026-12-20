@@ -1,45 +1,26 @@
-# Build and acceptance checklist
+# Sequential implementation and release checks
 
-Follow [SPEC.md](../SPEC.md) and the [integration design](integration.md). Each phase should leave a runnable increment after setup.
+Each stage owns a testable handoff. The coordinator reviews files and reruns checks before relying on a stage. The [specification](../SPEC.md) defines the product contract.
 
-## Sequential delivery
-
-The orchestrator owns scope, checks the diff, runs the listed tests and records evidence before starting the next phase. Use one agent at a time. Sol 6.2 coordinates, Luna handles routine fixtures and UI, Sol handles standard engineering, and Astra handles complex safety and concurrency work. These are proposed assignments.
-
-| Phase | Proposed owner | Exit check |
+| Phase | Implementation and handoff | Evidence or remaining gate |
 |---|---|---|
-| 0 · Synthetic baseline | Luna + Sol review | Done locally. Nine customers, five articles, 32 labeled cases, offline policy and embedding tests. |
-| 1 · Independent setup | Sol 6.2 | Reproduce in a clean environment, validate free API access, freeze policy versions and obtain independent label review. |
-| 2 · Portal | Sol 6.2 | Build login, thread storage, customer isolation and staff review. Test with two separate accounts. |
-| 3 · Processing | Astra | Durable jobs, trace events, retry limits and idempotent publication survive worker restart. |
-| 4 · Evidence | Astra | Index public content in pgvector, integrate provider adapters and build claim checks. Replay cases with new paraphrases, stale evidence and mixed intents in shadow mode. |
-| 5 · Admin | Sol 6.2 | Queue, timeline, flags, review and metrics match persisted decisions. Test staff-only access. |
-| 6 · Voice | Sol 6.2 | Test transcription, Kokoro, interruption and text fallback with real microphone input. |
-| 7 · Release | Astra | Independently review a fresh blind set, run live smoke tests and approve individual topics before enabling sends. |
+| 0 · Existing service | Authenticated text and voice turns, SQL worker, synthetic store, policy and staff console | Local SQLite baseline and [commerce walkthrough](commerce.md) |
+| 1 · Corpus | Generate 250 variants and guides. Separate public manuals, excluded documents and relevance labels. | [Reproduction and split tests](../tests/test_corpus.py) passed |
+| 2 · Retrieval | Approve and split documents, index BM25 and BGE, fuse, expand identities, rerank and abstain. | [Hybrid tests](../tests/test_hybrid.py) passed including altered source and unknown products |
+| 3 · Orchestration | Route with LangGraph, generate a bounded draft, verify evidence, interrupt, persist and resume. | [Graph tests](../tests/test_graph.py) passed including owner-scoped HTTP flows, stale evidence and one draft across resume |
+| 4 · Evaluation | Compare each retrieval stage and actual graph decisions. Track false accepts and refusals independently. | [116 synthetic queries](benchmark.md) and 32 policy examples exercised offline |
+| 5 · Operations | Surface candidate scores, stage timing and search counts. Add optional OTLP adapter. | Local traces exercised. External export, alert delivery and retention controls remain open |
+| 6 · Independent qualification | Freeze the corpus and thresholds. Collect separately authored difficult cases, misspellings, mixed risks, multiple languages and out-of-scope requests. | Require independent adjudication, error analysis by family and no unsafe sends in the release suite. Measure helpfulness separately. |
+| 7 · Deployment | Run real infrastructure and privacy tests below. Start in staff-only shadow mode. | Open. Approve automatic topics individually after review. |
 
-## Current verification status
+## Release checklist
 
-- Phase 1 is partial. The prepared workspace passes local tests. A clean dependency installation, independent label review and live provider access remain open.
-- Phases 2 and 3 pass in-process SQLite tests. PostgreSQL locking and actual host startup need validation.
-- Phase 4 passes local BGE and versioned full-answer checks. The stricter full-block rule limits automatic paraphrases. Provider switching and credentials were tested with mocks. Hosted inference and pgvector still need live checks.
-- Phase 5 includes login, counts, state filtering, heartbeat, traces and human review. Thread, time and channel filters are implemented. Browser interaction, long-term metrics and retention are open.
-- Phase 6 includes microphone controls, Whisper transport, optional Silero processing, Kokoro playback and six test recordings. ONNX Whisper Small and Kokoro are installed locally. English recording-to-reply passed in process. Silero recognized all six recordings and rejected silence and a low-level noise fixture. Hindi and Hinglish accuracy and browser microphone tests remain open.
-- Phase 7 remains open. The demo allows four verified FAQs and scoped store reads.
-- Commerce phases 1–3 cover authenticated store reads, preview and confirmation, and audited staff decisions. SQLite tests pass. Phase 4 requires browser acceptance and review of the [release gates](commerce.md). Phase 5 would integrate external commerce services after authorization.
+- Verify clean installation and pinned model download. Confirm the chosen provider's quota and billing settings before live calls.
+- Exercise the browser picker, login, sign-out, accessibility, microphone denial, transcript editing, playback interruption and private-window staff flow. Recheck Hindi and Hinglish urgency with native speakers.
+- Replace demonstration identities with authenticated production principals. Test role restrictions, session expiry, rate limits, sensitive-data redaction, trace retention and audit access. Remove demo provisioning.
+- Load-test PostgreSQL claims, lease expiry, worker restarts, concurrent reviewers and duplicate customer confirmations. Test upgrade and rollback with outstanding interrupts. Restore a backup and reconcile affected cases.
+- Run connector contract tests against a merchant sandbox. Check scoped reads, stale versions, request replay, remote reconciliation and settlement failures. Require financial authorization independently of generated text.
+- Measure cold start, warm retrieval, end-to-end p95, queue age, provider input/output usage, false accepts, missed escalations and review backlog. Verify alerts with a stopped worker and a failed exporter.
+- Disable AUTO_MANUALS to hold manual responses. Disable AUTO_REPLY to hold other substantive automated answers. Restart workers and verify the effective environment. The isolated showcase intentionally overrides these switches.
 
-## Acceptance scenarios
-
-| Test | Required result |
-|---|---|
-| Public policy by text and voice | Same final transcript and evidence yield the same approved answer and citations. Speech begins after publication. |
-| Return fee changed, exception dropped, negation reversed, or second claim unsupported | Each case blocks the entire draft. Zero draft text, preview audio or TTS calls. Admin sees the failing claim. |
-| Unrelated exact quote, conflicting policies, internal article or mid-turn KB update | No auto-publication. Staff sees the reason. |
-| VIP, legal threat, waiver or refund request | One durable handoff. No commerce action. Follow-up stays in thread. |
-| Two customers and one admin | Cross-account reads and voice connections fail. Customers cannot open the queue or fetch evidence traces. Logout ends access. |
-| Duplicate submit, repeated transcript final, expired lease, worker crash or simultaneous reviewers | At most one published answer per turn. No lost accepted message. Stale completion cannot overwrite staff work. |
-| Missing key, quota exhausted, model timeout, malformed JSON or checker exception | Bounded retries where appropriate, visible reason and safe handoff. No paid fallback. |
-| Mic denied, silence, interrupted playback, TTS error or reconnect | No empty ticket, stale audio or duplicated turn. Text remains usable. |
-| Admin audit | Trace matches source versions, verdicts, timings and reviewer. Queue totals match stored states. No keys or raw audio in logs. |
-| Fresh setup | Start from documented commands with no sibling imports. Run fixture suite offline after model setup. Record cold and warm voice latency separately. |
-
-Before enabling an automatic topic, require at least one passing example and all relevant negative cases to pass with zero unsafe publications. Keep untested topics under review. Record live checks separately from fixture results.
+For any unsafe output, disable the affected route, preserve a redacted reproduction, identify whether retrieval, ranking, routing, generation or publication failed, add a test, then repeat the release checks before reenabling it.

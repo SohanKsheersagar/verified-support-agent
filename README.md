@@ -2,6 +2,20 @@
 
 Local synthetic support demo. The customer portal and staff console share one login page. A background worker processes each question. The default offline mode uses approved answers. Optional drafting supports Gemini, LangChain and OpenAI-compatible endpoints.
 
+## See the retrieval pipeline
+
+[System walkthrough](SPEC.md) · [Hybrid retrieval design](docs/integration.md) · [Measured results](docs/benchmark.md)
+
+The LangGraph worker chooses public manuals, approved FAQ evidence, authenticated store records or a human handoff. The synthetic knowledge base has 758 searchable sections. On 54 answerable templated test queries, dense search ranked the expected section first 34 times. Rank fusion reached 47. Entity expansion and reranking reached 54. The graph withheld one low-margin answer and all four negative cases.
+
+For a clean installation follow [setup](docs/setup.md), including the local BGE download. In the prepared workspace run `.venv/bin/python -m app.demo --showcase`. Sign in as Asha. Use a new conversation after each staff handoff.
+
+1. Ask “Which cover fits PK-101 in a downpour?” Open the source link. In a second browser profile, sign in as admin and compare dense, lexical, fused and reranked results in the processing trace.
+2. Ask “Where is my order TH-1001?” The store branch checks the account and uses zero model tokens.
+3. Ask “How many litres can I fit in PK-114?” The capacity and reservoir sections are close. Staff can inspect both and ask which capacity the customer means. Publish a reply and inspect the resumed trace.
+
+To reproduce the table run `HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark`. The offline showcase serves exact passages. Normal mode supports model-generated drafts with human review.
+
 ## What the launcher does
 
 `app.demo` seeds missing local accounts and orders, launches the SQL queue worker and starts FastAPI. It preserves existing threads and passwords. The fixtures under evals/ are used only for tests. See [architecture, provider selection and tradeoffs](docs/choices.md).
@@ -9,10 +23,10 @@ Local synthetic support demo. The customer portal and staff console share one lo
 | Directory | Responsibility |
 |---|---|
 | app/api | Authentication, customer conversations, staff review and voice endpoints |
-| app/agent | Semantic intent classification, policy, orchestration and evidence checks |
+| app/agent | LangGraph, interrupts, policy, evidence checks and optional telemetry |
 | app/commerce | Store connector, status lookups, eligibility and confirmed actions |
 | app/llm | Provider selection, common draft contract and API adapters |
-| app/knowledge | Approved articles, local embeddings and optional pgvector indexing |
+| app/knowledge | Manual ingestion, BM25, BGE, fusion, reranking and optional FAQ pgvector indexing |
 | app/speech | Local transcription, voice activity detection and synthesis |
 | app/storage | Schema, transactions and account seeding |
 | data and evals | Runtime fixtures and separate regression cases |

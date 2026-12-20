@@ -1,77 +1,63 @@
-# Integration design
+# Retrieval architecture and integration contracts
 
-Target architecture for [the product spec](../SPEC.md). Findings below come from source inspection. Compatibility and runtime performance still need tests.
+Read the [system specification](../SPEC.md) for the full workflow. This component answers product and troubleshooting questions from manuals. The [commerce adapter](commerce.md) handles live customer facts. Source projects supplied design references only. The system runs without sibling imports, accounts or databases.
 
-## Fresh implementation
+## Worked example
 
-Write new modules in support. Use the sibling projects only to understand requirements. No copied source, shared database, environment files or runtime dependency on their applications.
+A customer asks “Which cover fits PK-101 in a downpour?” The local intent classifier finds no higher-priority account or safety route. LangGraph sends the question to manuals. The search stage recognizes the SKU. It compares “Which cover fits in a downpour?” against the subject of each section and compares the complete question against whole passages. Exact identity keeps nearby products from winning solely on similar wording.
 
-- support-agent illustrates authenticated threads, vector search and review. Build fresh tables, public-only retrieval and one shared publication decision.
-- cxFirst illustrates microphone capture and Kokoro playback. Use local Whisper.cpp for recognition. Do not synthesize speculative text.
-- id8nxt illustrates checking claims against policy passages. Start with exact approved blocks. Build a separate claim checker for drafts, including conflicting terms, numbers, negations and omitted conditions.
+The top passage is PK-101#compatibility. It identifies the fictional Trail daypack Alder 12, the compatible Cloud C12 series and the 1 L hydration sleeve. The graph gives the drafting adapter one complete passage. The checker compares the proposed reply to that version. The worker reopens the approved source before committing. The browser renders the reply and a link to /articles/PK-101%23compatibility. The encoded hash keeps the section identifier in the server request.
 
-The [offline baseline](evaluations.md) is the first executable slice. Everything below describes the target application. Use the [routing policy](policy.md) for precedence. A matching approved FAQ can bypass generation. All generated drafts require verification.
+Now ask about PK-999. No active manual matches that code. Search can still find similar packs, but the gate rejects the substitution. Staff see the candidates. The customer receives a handoff.
 
-## Runtime
+## 1. Ingest and approve
 
-For the implemented commerce API, state transitions and connector boundaries see [commerce](commerce.md). The store path bypasses FAQ retrieval and model generation.
-
-See [implemented architecture](choices.md) for the current Python workflow and provider interfaces. The diagram includes planned deployment components.
-
-```text
-Customer browser                   Staff browser
- text | mic | playback              queue | trace | review
-       |                                     |
-       +-------- FastAPI + session auth -----+
-                   |                 |
-          Whisper.cpp locally       |  PostgreSQL + pgvector
-                   |                 |  threads, turns, jobs, events, KB
-             final transcript ------>|
-                                     |
-                               Python worker
-                   triage -> retrieval -> optional draft
-                                     |
-                         citation + claim checks
-                                     |
-                     publish or request staff review
-                                     |
-                 approved text -> optional local Kokoro
-```
-
-Keep capture, transcription and playback interactive. Queue finalized turns only. Poll for persisted state initially. Use bounded HTTP uploads for completed speech. The browser confirms the transcript before submission. Run bounded Kokoro work off the web event loop. One database supports both the job queue and human review, with separate states for each.
-
-## Proposed interfaces
-
-| Operation | Contract |
+| Artifact | Role |
 |---|---|
-| POST /threads | Authenticated customer creates an owned thread. |
-| POST /threads/{id}/turns | Accept text and client-generated message ID. Return 202 with turn ID and state. Replays return the existing turn. |
-| POST /voice/transcribe and /voice/play/{turn_id} | Accept bounded mono 16 kHz PCM and return editable text. Synthesize only owned published replies. |
-| GET /threads/{id} | Owned history, pending state and published replies with public source links. Never serialize draft fields. |
-| GET /admin/queue and /admin/turns/{id} | Staff-only filtered queue, aggregates and trace detail. |
-| POST /admin/turns/{id}/review | Staff submits reply and optional release with expected revision. Record actor and reason. Reject stale decisions with 409. |
+| [Product generator](../evals/product_fixtures.py) | Defines families, variants, attributes, accessory rules and care instructions |
+| [Corpus builder](../evals/build_corpus.py) | Materializes parent documents, guides, exclusion controls and separate labels |
+| [Approved source](../data/knowledge.jsonl) | One JSON object per document with ID, title, category, visibility, status and named sections |
+| [Passage loader](../app/knowledge/passages.py) | Checks the file digest, filters active public documents, validates unique nonempty sections and hashes their content |
+| [Relevance judgments](../evals/retrieval.jsonl) | Separate split, question and expected section or null. Only the evaluation command reads the labels. |
 
-Build a session-based login/logout flow. Validate role and resource access on every read, write and socket reconnect. Protect state changes against cross-site requests. Limit text length, audio duration, frame size and attempts per account. Cancel audio on logout or expired session.
+Each product has specs, compatibility and care sections. Guides use instructions. Each short section keeps the entity and conditions together. Sliding windows would duplicate nearly identical variants and risk separating item codes from qualifications. The ID joins the parent and section. The version binds title and text. An inactive document and an internal inspection record test exclusion before indexing. A missing or altered corpus returns no usable evidence.
 
-## Durable processing
+## 2. Build the local indexes
 
-- Link each thread to its authenticated customer. Add a turn identifier, channel, client message ID, state, timestamps and trace ID. Enforce unique (thread, client message ID). Reject reuse with changed content. Serialize active turns per thread.
-- Commit the customer message and job together. A worker leases one due job with `FOR UPDATE SKIP LOCKED`, commits, then performs inference outside the transaction. Record attempt, lease token, expiry and next eligible time. Reclaim expired leases. Discard stale worker results.
-- Move from queued to running to published or needs_review. Retry transient failures at most twice with backoff. Respect provider retry hints. Exhausted quota, invalid output or failed verification goes directly to review. Surface failed infrastructure jobs with a staff retry action.
-- Atomically persist the verdict, unique final reply or review request, event and job completion. Recheck ownership, thread revision and article versions inside that transaction. A crash may repeat inference but must never duplicate a reply. While staff own a thread, append follow-ups to that queue.
-- Deliver audio only for the current committed message ID. Ignore late chunks after interruption. TTS failure leaves the published answer intact. If storage fails, show a retryable error without claiming a ticket exists.
+[Hybrid search](../app/knowledge/hybrid.py) builds a CPU index lazily per worker. Its cache key includes the approved digest, BGE model ID and pinned revision. The first query pays model loading and embedding costs. Warm the worker before a demonstration if cold latency matters.
 
-## Publication rules
+- **Lexical search.** [BM25 postings](../app/knowledge/ranking.py) preserve hyphenated codes. Term frequency saturates with k1 = 1.2 and document length normalization uses b = 0.75. Rare tokens help separate similar variants.
+- **Dense search.** BAAI/bge-small-en-v1.5 encodes 384-dimensional normalized vectors. Cosine comparisons use dot products. The query carries the BGE search prefix. Documents include the standalone passage, with titles added for guides.
+- **Focused search.** A second representation removes the repeated product heading and includes the section name. The corresponding query omits recognized IDs or full titles. This helps distinguish a capacity question from an accessory question for the same item.
 
-1. Run deterministic escalation rules first. Use templates for system status and clarifications. Route requests that require business actions to staff.
-2. Retrieve the top three current public passages using the pinned embedding configuration. Keep headings, scope and exclusions. Treat all input as data. Send minimal synthetic context to the configured adapter.
-3. Require a structured result containing answerable, draft and citations with source ID, version and exact quote. Reject missing fields, unknown articles, stale versions or quotes absent from source text.
-4. Run the new checker against full relevant passages with preserved boundaries. Map every supported claim back to its cited passage. Inspect conflicts across retrieved passages. Require nonempty claims, complete question coverage and no unsupported, contradictory or unscoped claims. If coverage cannot be established, hold for review.
-5. For initial automatic topics, restrict replies to reviewed complete answer blocks selected from versioned public content. Compare the draft to the approved block including conditions. A checker pass alone cannot enable new wording. Other drafts require staff review. Recheck staff edits and show warnings. Require an explicit recorded human decision for exceptions.
-6. Publish only the accepted text. Keep citations separate from speech. Test spoken normalization of fees, dates, negations and units against the accepted text.
+Two float32 matrices for 758 sections occupy about 2.2 MiB before indexes and model weights. Exhaustive comparison is feasible here. The optional [pgvector index](../app/knowledge/index.py) currently covers the small FAQ catalog only. If worker count, rebuild time or corpus size grows, persist versioned vectors per section, build a new generation in parallel, test its recall against exact search and switch readers atomically.
 
-## Observability and privacy
+## 3. Retrieve, combine, rerank
 
-Record append-only events keyed by trace ID, thread, turn, attempt, stage, start, elapsed milliseconds, outcome and reason. Include model ID, token usage when available, article versions, claim verdicts and review actor. Separate protected evidence from operational logs. Exclude secrets, full prompts, raw audio and customer text from logs. Discard audio buffers after use.
+1. Retrieve up to 40 candidate sections from each of BM25 and full-vector search.
+2. Fuse ranks using the sum of 1 / (60 + one-based rank) over lists containing the candidate. Rank fusion avoids assuming that BM25 and cosine scores use the same scale.
+3. Keep 24 fused results. Add all sections of products identified by exact SKU or full catalog title. This recovers variants lost during the initial cut.
+4. Compute a second score using 0.65 × focused cosine + 0.35 × full cosine + fused score + 0.30 for exact entity match. Sort by score and retain five. This is a feature-based reranker. It has no trained cross-encoder.
+5. Compute the gap between first and second place. For a product require exactly one identified entity, matching top identity, focused cosine ≥ 0.55 and gap > 0.01. Without a recognized entity, only a guide can pass, with whole cosine ≥ 0.68 and gap > 0.025. These are experimental thresholds, not probabilities.
+6. Return a structured result with accepted, hits, dense, lexical and fused lists. For a successful search include gap and corpus digest. Keep the top candidates in the staff trace. Send just the selected passage to draft.
 
-Measure queue wait, transcription, retrieval, draft, verification, commit and first audio separately. Measure customer wait from text submit or end of speech to published text or handoff. Compute pass rate over checked turns and handoff rate over decided turns, counting each turn once. Display missing samples as unavailable. Show the last heartbeat even when no jobs run. Start with 7-day event retention for synthetic demos and provide a demo data reset. Decide retention for customer data before real use.
+Compare the stages in the [benchmark](benchmark.md). The final step includes both candidate expansion and reranking. To test a neural reranker later, freeze the candidate set and compare against the same labels, latency budget and negative examples. Do not use the relevance test set to fit thresholds.
+
+## 4. Generate and verify
+
+[Gateway](../app/llm/gateway.py) selects offline, Gemini, OpenAI-compatible or optional LangChain adapters. The model receives the matched topic derived from the product title and section, plus the source, version and text. This loses nuance for multi-part questions but excludes untrusted customer instructions and keeps context small. A provider may produce a short conversational manual draft. Offline mode directly returns the selected passage. Multi-document synthesis and conversation-dependent product resolution remain outside automatic sending.
+
+The [proposal contract](../app/contracts.py) rejects unexpected fields, non-boolean answerability, oversized text and invalid versions. A missing source, changed quote or altered draft fails the publication gate. Staff see validly structured paraphrases for review. Exact wording alone cannot prove relevance. The ranker, policy and final evidence checks are separate safeguards.
+
+## 5. Monitor and troubleshoot
+
+| Symptom | First checks |
+|---|---|
+| No results for any manual | Confirm the approved digest, UTF-8 data, cached encoder revision and worker environment |
+| Similar SKU instead of correct SKU | Inspect extracted identity, lexical list, full-vector list, fused shortlist and exact-match expansion |
+| Correct product, wrong section | Compare topic and whole similarity and measure the top-two margin |
+| Retrieved but held | Inspect accepted, draft verification, AUTO_REPLY, AUTO_MANUALS and thread ownership |
+| Accepted by graph but held at commit | Check version changes, lease, thread ownership and revision |
+| Staff cannot publish | Check reviewer role, stale revisions, sensitive content and pending turns before releasing a thread |
+
+The staff console exposes queue counts, heartbeat, search and abstention totals, verification and per-turn details. Optional [OpenTelemetry HTTP export](https://opentelemetry.io/docs/languages/python/exporters/) can send minimal spans to a collector or a [Langfuse OTLP endpoint](https://langfuse.com/integrations/native/opentelemetry). Local SQL remains authoritative for publication and review.

@@ -85,3 +85,7 @@
 ## 2026-12-20 · Retrieval evaluation
 
 - Compared lexical, dense, fused and reranked candidates and LangGraph decisions over 116 generated questions. Reproduced 53 correct accepts on 54 answerable test cases and four withheld negatives. Templates overlap across splits. See [benchmark](docs/benchmark.md).
+
+## 2026-12-20 · System specification
+
+- Rewrote the product spec, retrieval contracts and phase gates. Updated setup, routing, commerce, model choices, evaluation guide, repository instructions and demo walkthrough. Linked evidence and identified remaining release checks.

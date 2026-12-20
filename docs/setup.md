@@ -10,11 +10,11 @@ cp -n .env.example .env
 
 The demo starts a worker and Uvicorn on 127.0.0.1 port 8000. Run it in a local terminal without redirecting the first-run credentials to logs. SQLite stores accounts and tickets in `.local/support.sqlite3`. To preserve an existing demo and start fresh, set `SUPPORT_DB=.local/another.sqlite3` before launch with DATABASE_URL empty. No staff self-registration.
 
-The prepared local .env enables **AUTO_REPLY=true** for four approved fictional FAQs and **USE_EMBEDDINGS=true**. The portable template defaults both to false. With vector retrieval off the worker supplies the whole approved catalog. The semantic intent classifier separately requires the local BGE model. If it is unavailable, unrecognized messages go to staff and urgent classification is degraded. With automatic publication off, substantive replies go to staff. Restart the app after configuration changes.
+The prepared local .env enables **AUTO_REPLY=true** for four approved fictional FAQs and **USE_EMBEDDINGS=true**. The portable template defaults both to false. With FAQ vector retrieval off the worker selects the matching approved FAQ directly. Manual retrieval always uses local vectors and BM25. The semantic intent classifier separately requires the local BGE model. If it is unavailable, unrecognized messages go to staff and urgent classification is degraded. With automatic publication off, substantive replies go to staff. Restart the app after configuration changes.
 
-Run `.venv/bin/python -m app.demo --showcase` for the offline profile picker. It selects .local/showcase.sqlite3 and enables scoped store replies. Normal mode uses password login and the configured database. Never run demo provisioning against production. See the [store walkthrough](commerce.md).
+Run `.venv/bin/python -m app.demo --showcase` for the offline profile picker. It selects .local/showcase.sqlite3 and enables scoped store replies and manual answers. Normal mode requires both AUTO_REPLY=true and AUTO_MANUALS=true for automatic manual replies. Normal mode uses password login and the configured database. Never run demo provisioning against production. See the [store walkthrough](commerce.md).
 
-## Required local intent model and optional vector retrieval
+## Required local model for intent and hybrid retrieval
 
 Install these packages and cache the pinned BGE weights once while online.
 
@@ -90,3 +90,7 @@ The six synthetic WAV files cover English, Hindi and mixed speech. Regenerate wi
 See [provider configuration and tradeoffs](choices.md). The local .env selects LLM_PROVIDER=offline. The original GEMINI_ENABLED and GEMINI_MODEL settings are recognized as legacy fallbacks when the new provider or model is unspecified. Use only synthetic input and verify billing settings before enabling a hosted provider. The provider receives the approved question and evidence, which may include a confirmed transcript. Raw microphone audio stays local.
 
 The worker stores the latest decision trace per turn. The console shows counts, queue state, first-decision latency, worker heartbeat and review history. Keep the demo on loopback.
+
+## Optional OpenTelemetry export
+
+Local staff traces require no external service. For a separate collector install `.venv/bin/python -m pip install -r requirements-telemetry.txt`, configure OTEL_EXPORTER_OTLP_TRACES_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS privately, then set SUPPORT_OTEL=true and restart the worker. Use a trusted endpoint. Follow the [collector and Langfuse references](integration.md). Check for a support.turn span and child node durations. The adapter intentionally omits question text, drafts and customer IDs. External export has not been verified in this workspace.
