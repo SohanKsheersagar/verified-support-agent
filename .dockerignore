@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!requirements-eval.txt
+!requirements-telemetry.txt
+!app
+!app/**
+!data
+!data/**
+!ui
+!ui/**
+**/__pycache__
+**/*.pyc

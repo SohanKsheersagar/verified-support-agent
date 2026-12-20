@@ -1,0 +1,15 @@
+groups:
+  - name: support
+    rules:
+      - alert: SupportWorkerSilent
+        expr: time() - support_worker_last_seen_seconds > 150
+        for: 30s
+      - alert: SupportBacklog
+        expr: support_queue_oldest_seconds > 120
+        for: 1m
+      - alert: SupportLeaseExpired
+        expr: support_expired_leases > 0
+        for: 1m
+      - alert: SupportMetricsDown
+        expr: up{job="support"} == 0
+        for: 30s

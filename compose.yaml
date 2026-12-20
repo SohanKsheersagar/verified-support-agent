@@ -1,0 +1,81 @@
+name: trailhead
+x-runtime: &runtime
+  image: trailhead-support:local
+  environment: &settings
+    DATABASE_URL: postgresql://trailhead:${TRAILHEAD_PASSWORD:?Set a hex password}@db:5432/support
+    HF_HUB_OFFLINE: "1"
+    LLM_PROVIDER: offline
+    MANUAL_PGVECTOR: "true"
+    AUTO_REPLY: "true"
+    AUTO_MANUALS: "true"
+    OMP_NUM_THREADS: "2"
+  volumes:
+    - models:/models:ro
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  depends_on:
+    init:
+      condition: service_completed_successfully
+services:
+  db:
+    build: {context: deploy, dockerfile: postgres.Dockerfile}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Set a different hex password}
+      TRAILHEAD_PASSWORD: ${TRAILHEAD_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "support", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  init:
+    <<: *runtime
+    build: .
+    environment:
+      <<: *settings
+      HF_HUB_OFFLINE: "0"
+    volumes:
+      - models:/models
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        python -m app.knowledge.prepare
+        python -c 'from app.storage.db import initialize; initialize()'
+        python -m app.knowledge.manual_index
+  api:
+    <<: *runtime
+    ports: ["127.0.0.1:${SUPPORT_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *runtime
+    command: ["python","-m","app.worker"]
+  metrics:
+    <<: *runtime
+    command: ["python","-m","uvicorn","app.monitor:app","--host","0.0.0.0","--port","9100","--no-access-log"]
+  prometheus:
+    build: {context: deploy, dockerfile: prometheus.Dockerfile}
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.path=/prometheus","--storage.tsdb.retention.time=14d","--storage.tsdb.retention.size=256MB"]
+    volumes:
+      - metrics-data:/prometheus
+    depends_on: [metrics]
+volumes:
+  database:
+  models:
+  metrics-data:

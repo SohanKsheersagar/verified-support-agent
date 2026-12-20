@@ -119,3 +119,8 @@
 
 - Extended full-question eligibility by product family, attribute, explicit SKU or full name. Both owner-reviewed examples replayed correctly. Added version-bound synthetic review intake and a separate offline release gate for decision safety and retrieval regressions.
 - GitHub Actions runs CPU-only tests, routing and manual checks, UI syntax and Compose validation. No provider credentials are required.
+
+## 2026-12-20 · Isolated runtime and CI
+
+- Added a non-root CPU image, Compose services for PostgreSQL, initialization, API, worker and aggregate monitoring, Prometheus storage and alert rules. Verified the private metrics boundary and brought up the text stack.
+- Added the GitHub Actions workflow with offline safety and retrieval gates, CPU dependencies, model caching, UI syntax checks and Compose validation.
