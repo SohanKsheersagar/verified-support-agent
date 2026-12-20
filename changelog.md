@@ -68,3 +68,7 @@
 ## 2026-12-19 · Commerce specification
 
 - Recorded the proposed tier windows, customer and staff walkthroughs, policy and confirmation rules, adapter choices, prompt estimate and production release gates. Refreshed the local Graphify index and checked repository links.
+
+## 2026-12-20 · Knowledge and relevance labels
+
+- Generated 250 products, eight guides, two exclusion controls and 116 retrieval questions. Both corpus tests passed. Shared templates limit external validity.

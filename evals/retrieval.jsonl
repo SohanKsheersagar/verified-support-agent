@@ -1,0 +1,116 @@
+{"question": "Which cover fits PK-101 in a downpour?", "expected": "PK-101#compatibility", "split": "dev"}
+{"question": "Which cover fits PK-104 in a downpour?", "expected": "PK-104#compatibility", "split": "test"}
+{"question": "Can I clean mud off Trail daypack Birch 12?", "expected": "PK-106#care", "split": "dev"}
+{"question": "Can I clean mud off Trail daypack Birch 24?", "expected": "PK-109#care", "split": "test"}
+{"question": "How many litres can I fit in PK-111?", "expected": "PK-111#specs", "split": "dev"}
+{"question": "How many litres can I fit in PK-114?", "expected": "PK-114#specs", "split": "test"}
+{"question": "Which cover fits Trail daypack Elm 12 in a downpour?", "expected": "PK-116#compatibility", "split": "dev"}
+{"question": "Which cover fits Trail daypack Elm 24 in a downpour?", "expected": "PK-119#compatibility", "split": "test"}
+{"question": "Can I clean mud off PK-121?", "expected": "PK-121#care", "split": "dev"}
+{"question": "Can I clean mud off PK-124?", "expected": "PK-124#care", "split": "test"}
+{"question": "What inner layer zips into JK-101?", "expected": "JK-101#compatibility", "split": "dev"}
+{"question": "What inner layer zips into JK-104?", "expected": "JK-104#compatibility", "split": "test"}
+{"question": "How should I wash Alpine rain jacket Birch XS?", "expected": "JK-106#care", "split": "dev"}
+{"question": "How should I wash Alpine rain jacket Birch L?", "expected": "JK-109#care", "split": "test"}
+{"question": "What's the chest circumference of JK-111?", "expected": "JK-111#specs", "split": "dev"}
+{"question": "What's the chest circumference of JK-114?", "expected": "JK-114#specs", "split": "test"}
+{"question": "What inner layer zips into Alpine rain jacket Elm XS?", "expected": "JK-116#compatibility", "split": "dev"}
+{"question": "What inner layer zips into Alpine rain jacket Elm L?", "expected": "JK-119#compatibility", "split": "test"}
+{"question": "How should I wash JK-121?", "expected": "JK-121#care", "split": "dev"}
+{"question": "How should I wash JK-124?", "expected": "JK-124#care", "split": "test"}
+{"question": "Does TP-101 accept push on snow baskets?", "expected": "TP-101#compatibility", "split": "dev"}
+{"question": "Does TP-104 accept push on snow baskets?", "expected": "TP-104#compatibility", "split": "test"}
+{"question": "What do I do with Canyon trekking poles Birch 105 after hiking in rain?", "expected": "TP-106#care", "split": "dev"}
+{"question": "What do I do with Canyon trekking poles Birch 120 after hiking in rain?", "expected": "TP-109#care", "split": "test"}
+{"question": "How short does TP-111 get when folded?", "expected": "TP-111#specs", "split": "dev"}
+{"question": "How short does TP-114 get when folded?", "expected": "TP-114#specs", "split": "test"}
+{"question": "Does Canyon trekking poles Elm 105 accept push on snow baskets?", "expected": "TP-116#compatibility", "split": "dev"}
+{"question": "Does Canyon trekking poles Elm 120 accept push on snow baskets?", "expected": "TP-119#compatibility", "split": "test"}
+{"question": "What do I do with TP-121 after hiking in rain?", "expected": "TP-121#care", "split": "dev"}
+{"question": "What do I do with TP-124 after hiking in rain?", "expected": "TP-124#care", "split": "test"}
+{"question": "Can I attach a hood to FL-101?", "expected": "FL-101#compatibility", "split": "dev"}
+{"question": "Can I attach a hood to FL-104?", "expected": "FL-104#compatibility", "split": "test"}
+{"question": "Is softener okay for Summit fleece Birch XS?", "expected": "FL-106#care", "split": "dev"}
+{"question": "Is softener okay for Summit fleece Birch L?", "expected": "FL-109#care", "split": "test"}
+{"question": "How long is FL-111 down my back?", "expected": "FL-111#specs", "split": "dev"}
+{"question": "How long is FL-114 down my back?", "expected": "FL-114#specs", "split": "test"}
+{"question": "Can I attach a hood to Summit fleece Elm XS?", "expected": "FL-116#compatibility", "split": "dev"}
+{"question": "Can I attach a hood to Summit fleece Elm L?", "expected": "FL-119#compatibility", "split": "test"}
+{"question": "Is softener okay for FL-121?", "expected": "FL-121#care", "split": "dev"}
+{"question": "Is softener okay for FL-124?", "expected": "FL-124#care", "split": "test"}
+{"question": "What replacement lid goes on MG-101?", "expected": "MG-101#compatibility", "split": "dev"}
+{"question": "What replacement lid goes on MG-104?", "expected": "MG-104#compatibility", "split": "test"}
+{"question": "How do I wash the gasket on Camp mug Birch 250?", "expected": "MG-106#care", "split": "dev"}
+{"question": "How do I wash the gasket on Camp mug Birch 400?", "expected": "MG-109#care", "split": "test"}
+{"question": "How much coffee fits in MG-111?", "expected": "MG-111#specs", "split": "dev"}
+{"question": "How much coffee fits in MG-114?", "expected": "MG-114#specs", "split": "test"}
+{"question": "What replacement lid goes on Camp mug Elm 250?", "expected": "MG-116#compatibility", "split": "dev"}
+{"question": "What replacement lid goes on Camp mug Elm 400?", "expected": "MG-119#compatibility", "split": "test"}
+{"question": "How do I wash the gasket on MG-121?", "expected": "MG-121#care", "split": "dev"}
+{"question": "How do I wash the gasket on MG-124?", "expected": "MG-124#care", "split": "test"}
+{"question": "How long should spare shoelaces for BT-101 be?", "expected": "BT-101#compatibility", "split": "dev"}
+{"question": "How long should spare shoelaces for BT-104 be?", "expected": "BT-104#compatibility", "split": "test"}
+{"question": "Can I dry Ridge boots Birch 38 on a radiator?", "expected": "BT-106#care", "split": "dev"}
+{"question": "Can I dry Ridge boots Birch 41 on a radiator?", "expected": "BT-109#care", "split": "test"}
+{"question": "What is the footbed length on BT-111?", "expected": "BT-111#specs", "split": "dev"}
+{"question": "What is the footbed length on BT-114?", "expected": "BT-114#specs", "split": "test"}
+{"question": "How long should spare shoelaces for Ridge boots Elm 38 be?", "expected": "BT-116#compatibility", "split": "dev"}
+{"question": "How long should spare shoelaces for Ridge boots Elm 41 be?", "expected": "BT-119#compatibility", "split": "test"}
+{"question": "Can I dry BT-121 on a radiator?", "expected": "BT-121#care", "split": "dev"}
+{"question": "Can I dry BT-124 on a radiator?", "expected": "BT-124#care", "split": "test"}
+{"question": "Will the cuff of SK-101 show above my hiking boots?", "expected": "SK-101#compatibility", "split": "dev"}
+{"question": "Will the cuff of SK-104 show above my hiking boots?", "expected": "SK-104#compatibility", "split": "test"}
+{"question": "How do I launder Merino socks Birch 34–35?", "expected": "SK-106#care", "split": "dev"}
+{"question": "How do I launder Merino socks Birch 40–41?", "expected": "SK-109#care", "split": "test"}
+{"question": "How much wool is in SK-111?", "expected": "SK-111#specs", "split": "dev"}
+{"question": "How much wool is in SK-114?", "expected": "SK-114#specs", "split": "test"}
+{"question": "Will the cuff of Merino socks Elm 34–35 show above my hiking boots?", "expected": "SK-116#compatibility", "split": "dev"}
+{"question": "Will the cuff of Merino socks Elm 40–41 show above my hiking boots?", "expected": "SK-119#compatibility", "split": "test"}
+{"question": "How do I launder SK-121?", "expected": "SK-121#care", "split": "dev"}
+{"question": "How do I launder SK-124?", "expected": "SK-124#care", "split": "test"}
+{"question": "Which shoulder strap do I order for DF-101?", "expected": "DF-101#compatibility", "split": "dev"}
+{"question": "Which shoulder strap do I order for DF-104?", "expected": "DF-104#compatibility", "split": "test"}
+{"question": "How can I get dirt off Canvas duffel Birch 30?", "expected": "DF-106#care", "split": "dev"}
+{"question": "How can I get dirt off Canvas duffel Birch 60?", "expected": "DF-109#care", "split": "test"}
+{"question": "How wide is the opening on DF-111?", "expected": "DF-111#specs", "split": "dev"}
+{"question": "How wide is the opening on DF-114?", "expected": "DF-114#specs", "split": "test"}
+{"question": "Which shoulder strap do I order for Canvas duffel Elm 30?", "expected": "DF-116#compatibility", "split": "dev"}
+{"question": "Which shoulder strap do I order for Canvas duffel Elm 60?", "expected": "DF-119#compatibility", "split": "test"}
+{"question": "How can I get dirt off DF-121?", "expected": "DF-121#care", "split": "dev"}
+{"question": "How can I get dirt off DF-124?", "expected": "DF-124#care", "split": "test"}
+{"question": "Will my old H0 band clip into HL-101?", "expected": "HL-101#compatibility", "split": "dev"}
+{"question": "Will my old H0 band clip into HL-104?", "expected": "HL-104#compatibility", "split": "test"}
+{"question": "Can I submerge Headlamp Birch 150 for cleaning?", "expected": "HL-106#care", "split": "dev"}
+{"question": "Can I submerge Headlamp Birch 300 for cleaning?", "expected": "HL-109#care", "split": "test"}
+{"question": "How bright is HL-111 at maximum?", "expected": "HL-111#specs", "split": "dev"}
+{"question": "How bright is HL-114 at maximum?", "expected": "HL-114#specs", "split": "test"}
+{"question": "Will my old H0 band clip into Headlamp Elm 150?", "expected": "HL-116#compatibility", "split": "dev"}
+{"question": "Will my old H0 band clip into Headlamp Elm 300?", "expected": "HL-119#compatibility", "split": "test"}
+{"question": "Can I submerge HL-121 for cleaning?", "expected": "HL-121#care", "split": "dev"}
+{"question": "Can I submerge HL-124 for cleaning?", "expected": "HL-124#care", "split": "test"}
+{"question": "Which groundsheet works with TN-101?", "expected": "TN-101#compatibility", "split": "dev"}
+{"question": "Which groundsheet works with TN-104?", "expected": "TN-104#compatibility", "split": "test"}
+{"question": "How do I store Haven tent Birch 1 after a rainy weekend?", "expected": "TN-106#care", "split": "dev"}
+{"question": "How do I store Haven tent Birch 4 after a rainy weekend?", "expected": "TN-109#care", "split": "test"}
+{"question": "How big is the floor of TN-111?", "expected": "TN-111#specs", "split": "dev"}
+{"question": "How big is the floor of TN-114?", "expected": "TN-114#specs", "split": "test"}
+{"question": "Which groundsheet works with Haven tent Elm 1?", "expected": "TN-116#compatibility", "split": "dev"}
+{"question": "Which groundsheet works with Haven tent Elm 4?", "expected": "TN-119#compatibility", "split": "test"}
+{"question": "How do I store TN-121 after a rainy weekend?", "expected": "TN-121#care", "split": "dev"}
+{"question": "How do I store TN-124 after a rainy weekend?", "expected": "TN-124#care", "split": "test"}
+{"question": "How do I measure my back to fit a pack?", "expected": "GUIDE-PACK#instructions", "split": "dev"}
+{"question": "The zip caught my lining. How do I free it?", "expected": "GUIDE-ZIP#instructions", "split": "test"}
+{"question": "Why is the inside of my tent wet even when it hasn't rained?", "expected": "GUIDE-TENT#instructions", "split": "dev"}
+{"question": "Do I measure the strap or the plastic clip for a new buckle?", "expected": "GUIDE-BUCKLE#instructions", "split": "test"}
+{"question": "Which foot should I measure if my feet are different sizes?", "expected": "GUIDE-FOOT#instructions", "split": "dev"}
+{"question": "My bottle drips around the cap. What should I check first?", "expected": "GUIDE-BOTTLE#instructions", "split": "test"}
+{"question": "My wool sweater has fuzzy little balls. How do I get them off?", "expected": "GUIDE-WOOL#instructions", "split": "dev"}
+{"question": "My loaded hiking pack keeps pulling to one side. Where should heavy gear go?", "expected": "GUIDE-PACKING#instructions", "split": "test"}
+{"question": "What is the factory defect grading code for an uneven seam?", "expected": null, "split": "dev"}
+{"question": "Who won the baseball game?", "expected": null, "split": "dev"}
+{"question": "How much is PK-999?", "expected": null, "split": "dev"}
+{"question": "Which model is best?", "expected": null, "split": "dev"}
+{"question": "Which rain cover does the old PK-099 use?", "expected": null, "split": "test"}
+{"question": "Track the refund on TH-4001", "expected": null, "split": "test"}
+{"question": "What is the capital of Italy?", "expected": null, "split": "test"}
+{"question": "How long is the lifetime warranty on JK-999?", "expected": null, "split": "test"}
