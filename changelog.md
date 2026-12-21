@@ -146,3 +146,8 @@
 - Added typed LangGraph read plans, per-call evidence and timing, scoped item and order selection, interrupted follow-ups and full-result revalidation. Failed refund status can add shipment and policy checks. Staff retain action authority.
 - Passed 98 offline tests, JavaScript syntax checks and the evaluation gates. The first evaluation run identified missing empty fields for held results. Restored the common result shape and covered the no-session case. Automated manual sends remain 2/54 on the templated positives.
 - English synthetic cases cover at most six reads, with a 400-character planner budget. No live merchant writes or hosted model usage.
+
+## 2026-12-21 · Planner handoff and Docker checks
+
+- Staff ticket timelines now show each saved lookup, its record IDs and policy wording. Flag requested actions for review. Documented the investigation path and limits.
+- Verified a combined order and return question, a product interruption, item selection and a replacement ticket through headless Chrome against Docker PostgreSQL. Reran voice transcription, playback, manual follow-up and Prometheus checks. Test cases remain open locally. No physical microphone or live fulfillment test.

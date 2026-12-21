@@ -61,3 +61,7 @@ The [proposal contract](../app/contracts.py) rejects unexpected fields, non-bool
 | Staff cannot publish | Check reviewer role, stale revisions, sensitive content and pending turns before releasing a thread |
 
 The staff console exposes queue counts, heartbeat, search and abstention totals, verification and per-turn details. Optional [OpenTelemetry HTTP export](https://opentelemetry.io/docs/languages/python/exporters/) can send minimal spans to a collector or a [Langfuse OTLP endpoint](https://langfuse.com/integrations/native/opentelemetry). Local SQL remains authoritative for publication and review.
+
+## 6. Investigation planner
+
+The [route node](../app/agent/engine.py) passes the semantic decisions to [planning](../app/agent/planner.py). LangGraph revisits the [store node](../app/agent/plan_execution.py) for each read. A plan can grow in response to a failed settlement. The worker reruns reads under the authenticated owner and compares results before sending. The ticket timeline distinguishes saved checks from live order records. Public manual search stays local for mixed order and product cases. No private tool output enters an LLM prompt. See [the workflow and limits](../SPEC.md#10-planning-investigations-across-tools).

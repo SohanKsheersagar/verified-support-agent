@@ -40,6 +40,9 @@ def _step(turn):
     lookup = trace.get("lookup") or {}
     turn.update(
         investigation=trace.get("investigation"),
+        checks=trace.get("checks", []),
+        actions=trace.get("plan", {}).get("actions", []),
+        next_step=trace.get("next_step"),
         lookup=lookup.get("answer"),
         policy=lookup.get("policy_wording"),
         version=lookup.get("policy_version") or trace.get("policy"),
@@ -72,6 +75,7 @@ def brief(db, row):
     for step in steps:
         orders.update(references(step["question"]))
         orders.add(step["order_id"])
+        orders.update(check["order_id"] for check in step["checks"])
         orders.add((step["investigation"] or {}).get("order_id"))
     ticket["steps"] = steps
     ticket["requests"] = [s["question"] for s in steps if s["ticket_id"] == ticket["id"]]
@@ -87,12 +91,17 @@ def brief(db, row):
             ticket["record_error"] = "No matching order found on this account."
 
     investigation = next((s["investigation"] for s in reversed(steps) if s["investigation"]), {})
+    ticket["actions"] = sorted({name for step in steps for name in step["actions"]})
     if ticket["closed"]:
         action = "Closed by " + ticket["closed_by"]
     elif ticket["priority"] == "urgent":
         action = "Review the urgent report first. Follow the escalation policy and protect credentials."
     elif ticket["reason"] == "failed_refund":
         action = "Check settlement with payments before considering any retry."
+    elif ticket["actions"]:
+        action = "Confirm the intended items and check fulfillment restrictions before taking action."
+    elif ticket["reason"] == "unresolved_order":
+        action = "Confirm the order number with the customer before discussing any order details."
     elif investigation.get("pending"):
         action = "Confirm the outstanding detail with the customer."
     elif investigation:

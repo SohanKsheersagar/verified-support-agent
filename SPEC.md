@@ -1,6 +1,6 @@
 # Trailhead Outfitters · Support system specification
 
-20 December 2026 · Policy v4 with restricted manual publication · Local demonstration with synthetic data
+21 December 2026 · Policy v5 with restricted manual publication · Local demonstration with synthetic data
 
 ## 1. Product outcome
 
@@ -78,7 +78,7 @@ FastAPI owns authentication, authorization and command inputs. The SQL queue own
 | route | Sanitized turn and policy context | Branch selection, intent and similarity, or final disposition |
 | faq | Exact approved question and public catalog | Source and evidence for draft, or review |
 | manuals | Current question and approved corpus | Ranked passage IDs, acceptance, one selected block for draft, or review |
-| store | Customer ID from the session and a read intent | Typed lookup with current facts, wording and snapshot, or review |
+| store | Customer ID from the session and a bounded plan | One scoped read per visit, then another check, clarification, verified response or staff review |
 | draft | Selected source and evidence | Strict structured proposal plus provider metadata, or review |
 | verify | Proposal and matching approved evidence | Send proposal, rejection or required approval |
 | human | Held disposition and staff-provided reply | Resume returns the validated reply to the staff transaction |
@@ -124,3 +124,17 @@ A signed-in customer can report a missing item, a damaged item or both. Text and
 4. **Hand off.** Conflicting references, repeated lack of progress, the clarification limit or a report requiring action go to review. A new held turn and its [ticket](app/storage/tickets.py) commit together. One open SUP reference per thread groups follow-ups. Escalation raises priority. Customer history contains the reference. Staff can search for it and inspect the account, original requests, findings, policy preview where relevant, outstanding detail, suggested next step, saved evidence, candidate links and live scoped records. Staff reply per held turn. Explicit release after all pending turns are answered closes the ticket. Previous held turns have no retroactive ticket.
 
 **Limits.** English semantic examples are heuristic. One active report supports one item per issue type and a single order. Repeated identical products, mixed languages and complex corrections can require staff. The 48-hour and eight-turn bounds and five-message collection limit are local demo choices. Case grouping is thread-specific. There is no external ticket sync, automatic replacement, settlement or carrier write.
+
+## 10. Planning investigations across tools
+
+**Example.** Sign in as C01 and ask “Where is my order? Can I return it?” The store has multiple orders, so the agent asks which one. An approved product question such as “Which cover fits PK-101 in a downpour?” can interrupt the conversation. Answer “The jacket”. The agent resolves the unique owned line, runs the outstanding shipment and return checks, and combines the current facts. “What about the daypack?” repeats those checks for a different line. A replacement request requires staff.
+
+**Planning.** In the LangGraph route node, whole-message policy and clause-level semantic classification feed the [planner](app/agent/planner.py). A typed plan permits up to six scoped reads on messages up to 400 characters. Each read specifies a tool, an order reference if available and an optional line. The agent can investigate different orders when each clause identifies its own order. Unsupported combinations, payments and requests for changes cannot authorize automatic completion. Recognized cancellations and address changes request shipment evidence. Exchanges and replacements also request return eligibility as context. Return eligibility does not grant replacement approval.
+
+**Execution.** The [store node](app/agent/plan_execution.py) runs one read per graph visit. It records each result and timing, then examines the remaining calls. A failed refund adds shipment and policy checks within the budget, and ends in staff review. No tool can modify fulfillment or issue a refund. A combined store and product request can gather an approved-corpus shortlist for staff, without sending private records to a model. Standalone manual and FAQ questions use the existing verified retrieval paths.
+
+**Conversation.** When order selection is outstanding, the next order number or unique item name can resume the saved reads. Short follow-ups use only verified automated state from the same owner and thread, with a lookback of eight turns and 48 hours for plans. A single immediate pronoun uses the tighter 30-minute reference rule. An ambiguous prior set of orders must not supply a silent default. An unsuccessful second lookup goes to staff.
+
+**Decision.** The worker checks the lease, thread ownership, any parent binding, each scoped result and the combined text before publishing. Changes to even one source hold the full reply. Staff see the saved tool outputs, policy text and source records in the ticket alongside current matching records. No customer-facing trace, draft or tool arguments are exposed.
+
+**Limits.** The controller uses local semantic classification and deterministic tool selection. It is bounded to supported store tools and reviewed public sources. Arbitrary tasks, free-form corrections, simultaneous unrelated topics, multilingual dialogue and cross-thread memory still require broader validation. Unrecognized phrasing can route to staff.

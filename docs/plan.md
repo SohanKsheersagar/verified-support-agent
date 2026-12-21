@@ -28,3 +28,7 @@ For any unsafe output, disable the affected route, preserve a redacted reproduct
 ## Delivery and ticket increment
 
 [Delivery investigations](../SPEC.md#9-delivery-investigations-and-human-handoff) passed the SQLite conversation and ticket tests and a Docker PostgreSQL customer-to-staff walkthrough. Remaining work includes independent multi-turn labels, multi-order incidents, case assignment and SLA delivery.
+
+## Investigation planner increment
+
+Verified the [multi-tool workflow](../SPEC.md#10-planning-investigations-across-tools) in Docker with a synthetic customer and staff user. The customer asked about tracking and returns, interrupted with a rain-cover question, selected a jacket and requested replacement. The staff view showed shipment evidence and RET-v1. Independent multilingual planner evaluation and connector failure drills remain open.

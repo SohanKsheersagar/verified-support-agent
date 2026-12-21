@@ -73,3 +73,18 @@ class Tickets(unittest.TestCase):
         self.assertEqual(info["notes"][-1], "The zipper is stuck")
         self.assertEqual(len(ticket["records"]), 2)
         self.assertTrue(detail["trace"]["interrupted"])
+
+    def test_action_investigation_in_brief(self):
+        key = self.post(
+            self.thread + "/turns",
+            dict(message_id="replace", text="Can I get a replacement for my order TH-1001?"),
+            202,
+        )["id"]
+        self.assertTrue(process_one())
+        self.assertNotIn("checks", self.client.get(self.thread).text)
+        self.login("admin")
+        ticket = self.client.get("/admin/turns/" + key).json()["ticket"]
+        self.assertEqual(ticket["actions"], ["replacement"])
+        checks = ticket["steps"][0]["checks"]
+        self.assertEqual([c["intent"] for c in checks], ["order_status", "return_check"])
+        self.assertEqual(checks[1]["policy_version"], "RET-v1")

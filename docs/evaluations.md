@@ -72,3 +72,7 @@ The provider reported 335 prompt and 654 total tokens across two calls. This mea
 ### Multi-turn investigations
 
 Run `.venv/bin/python -m unittest tests.test_investigation tests.test_tickets` with the pinned encoder available. Check item binding in either response format, a tracking interruption, overnight resumption, ambiguous orders, contradictory or stale records, failure to clarify, restricted responses, staff release and ticket continuity. These are regression scenarios. Independent multilingual and real-world dialogue coverage remains unmeasured.
+
+### Planner and tool selection
+
+Run `.venv/bin/python -m unittest tests.test_planner tests.test_planner_safety tests.test_tickets` with the approved local encoder. Check which sources were used and which items are absent as well as the final reply. Cases cover combined reads, item and order switches, manual interruptions, delegated actions, payment and urgent priority, failed refunds, context expiry boundaries in the memory suite, unauthorized access and stale evidence. The manual benchmark measures a separate retrieval task. Its score cannot estimate the percentage of real customer conversations resolved by the planner.

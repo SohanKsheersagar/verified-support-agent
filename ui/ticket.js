@@ -6,7 +6,16 @@ function evidence(step) {
   const block = element('details');
   block.append(element('summary', [stamp(step.created), step.channel, step.question].join(' · ')));
   block.append(element('p', [step.reason, step.version, step.reviewer].filter(Boolean).join(' · ')));
-  for (const text of [step.lookup, step.policy, step.decision, step.reply]) {
+  const checks = step.checks || [];
+  const fallback = checks.length ? [] : [step.lookup, step.policy];
+  for (const check of checks) {
+    const title = { order_status: 'Shipment', return_check: 'Return eligibility', refund_status: 'Refund' };
+    block.append(element('strong', title[check.intent]), element('p', check.answer));
+    if (check.policy_wording) block.append(element('p', check.policy_wording));
+    block.append(element('small', [...check.records, check.policy_version].filter(Boolean).join(' · ')));
+  }
+  if (checks.length && step.next_step === 'staff') block.open = true;
+  for (const text of [...fallback, step.decision, step.reply]) {
     if (text) block.append(element('p', text));
   }
   if (step.evidence) {
@@ -34,6 +43,9 @@ export function ticketPanel(ticket) {
     element('strong', 'Customer reports'),
     ...ticket.requests.map(request => element('p', request)),
   );
+  if (ticket.actions?.length) {
+    panel.append(element('p', 'Requested actions awaiting review · ' + ticket.actions.join(', ')));
+  }
   for (const [issue, item] of Object.entries(info.issues || {})) {
     panel.append(element('p', issue + ' · ' + (item || 'Item unclear')));
   }
