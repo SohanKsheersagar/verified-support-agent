@@ -1,4 +1,4 @@
-# Support policy v4 · fictional store
+# Support policy v5 · fictional store
 
 Applies to text and final speech transcripts. The worker publishes eligible answers in the fictional local demo. No money movement occurs. Production automatic replies stay disabled until approval.
 
@@ -34,3 +34,7 @@ Only approved FAQ candidates and accepted public manual sections can reach a dra
 ### Delivery reports and staff tickets
 
 Preserve triage precedence. With AUTO_REPLY enabled, the delivery workflow may ask for a missing order number, item or symptom and quote scoped shipping status. Treat damage and nonreceipt as customer reports. Keep policy previews internal. Hold unresolved, conflicting and action-requiring cases for staff. Never treat a short item answer or an affirmative as authorization to create a return, replacement or refund. A held turn must receive a durable ticket link before the UI acknowledges the handoff. Staff release closes the case only when no turns remain pending.
+
+### Combined investigations under v5
+
+A complete set of recognized read-only clauses may use one combined response, including multiple identified orders. Run the whole-message and clause checks first. A single urgent clause escalates. An action, payment or uncertain extra request cannot be resolved by sending the answer to the safe part alone. Staff review mixed store and manual requests. A failed refund can trigger additional reads to prepare the ticket, never an automatic retry. Keep the six-read budget and revalidate all results at commit. Only current, scoped evidence may be sent. The store action classifier uses the same similarity and margin thresholds as reads, with authority limited to gathering evidence for review.

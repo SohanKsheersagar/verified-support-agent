@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from app.agent.intent import classify
+from app.agent.intent import STAFF_ACTIONS, classify
 from app.knowledge.catalog import public_articles
 from app.privacy import WITHHELD
 from app.commerce.lookup import question_only
@@ -17,10 +17,19 @@ class Decision:
     reason: str
     reply: str = ""
     similarity: float | None = None
+    requests: tuple[tuple[str, str], ...] = ()
 
 
 def normalize(text):
     return " ".join(text.casefold().split()).rstrip("?.!")
+
+
+def split_requests(text):
+    return [
+        p.strip()
+        for p in re.split(r"(?<=[?!;।])\s*|[.\n]\s+|\s+(?:and|but)\s+", text, flags=re.I)
+        if p.strip()
+    ]
 
 
 def triage(text, customer, public, prior=""):
@@ -38,29 +47,29 @@ def triage(text, customer, public, prior=""):
     intent = None if matches else classify(question_only(text) or text)
     if intent and intent.label == "urgent":
         return Decision("escalate", "urgent", similarity=intent.similarity)
+    requests = ()
     # A product name can dominate an additional, higher-risk request.
     if intent:
-        clauses = [
-            p.strip()
-            for p in re.split(r"(?<=[?!;।])\s*|[.\n]\s+|\s+(?:and|but)\s+", text, flags=re.I)
-            if p.strip()
-        ]
+        clauses = split_requests(text)
         if len(clauses) > 6:
             return Decision("review", "complex_request")
         if len(clauses) > 1:
-            labels = {classify(part).label for part in clauses}
+            requests = tuple((part, classify(question_only(part) or part).label) for part in clauses)
+            labels = {label for _, label in requests}
             if "urgent" in labels:
                 return Decision("escalate", "urgent")
+            if intent.label == "payment" or intent.label in STAFF_ACTIONS:
+                return Decision("review", intent.label, requests=requests)
             if "payment" in labels or re.search(r"[?;!]\s*\w", text):
-                return Decision("review", "mixed_request")
+                return Decision("review", "mixed_request", requests=requests)
     if prior == "review":
         return Decision("review", "staff_owned")
     if customer["tier"] == "VIP":
         return Decision("review", "vip")
     if intent:
         if intent.label == "clarify":
-            return Decision("clarify", "missing_detail", CLARIFY, intent.similarity)
-        return Decision("review", intent.label, similarity=intent.similarity)
+            return Decision("clarify", "missing_detail", CLARIFY, intent.similarity, requests)
+        return Decision("review", intent.label, similarity=intent.similarity, requests=requests)
     if len(matches) != 1:
         return Decision("review", "conflicting_evidence")
     key, article = matches[0]

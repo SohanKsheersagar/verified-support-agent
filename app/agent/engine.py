@@ -14,11 +14,11 @@ from app.agent import context, memory
 from app.agent.policy import triage
 from app.agent.telemetry import span
 from app.agent.verification import check
-from app.commerce.lookup import LOOKUPS, lookup
+from app.agent.planner import dispatch
+from app.agent.plan_execution import store
 from app.knowledge.catalog import catalog, public_articles, version
 from app.knowledge.retrieval import retrieve
 from app.llm.gateway import generate
-from app.storage.db import transaction
 
 
 class TurnState(TypedDict, total=False):
@@ -38,19 +38,14 @@ def finish(state, reason, reply="", source="", draft=""):
 
 def route(s):
     t = s["turn"]
-    decision = triage(t["question"], t, public_articles(catalog()), prior=t["ownership"])
-    t, reason = memory.follow_up(t, decision.reason, s["trace"])
+    public = public_articles(catalog())
+    decision = triage(t["question"], t, public, prior=t["ownership"])
+    expanded, reason = memory.follow_up(t, decision.reason, s["trace"])
     s["trace"].update(intent=reason, similarity=decision.similarity)
-    if reason in ("uncertain", "missing_detail") and all(
-        t.get(k) for k in ("thread_id", "customer_id", "created")
-    ) and "memory" not in s["trace"] and len(t["question"]) <= 400:
-        from app.agent.investigation import investigate
-
-        result = investigate(t, s["trace"])
-        if result:
-            return {"result": result}
-    if reason in LOOKUPS and t.get("customer_id"):
-        return {"branch": "store", "turn": t}
+    planned = dispatch(t, decision, s["trace"])
+    if planned:
+        return planned
+    t = expanded
     if decision.route == "candidate":
         return {"branch": "faq", "source": reason}
     if decision.route == "clarify":
@@ -59,21 +54,6 @@ def route(s):
     if reason == "uncertain" and len(t["question"]) <= 400:
         return {"branch": "manuals", "turn": t}
     return finish(decision.route, reason)
-
-
-def store(s):
-    t, trace = s["turn"], s["trace"]
-    with transaction() as db:
-        record = lookup(db, t["customer_id"], t["question"], trace["intent"])
-    trace.update(lookup=record.model_dump(), provider="store", input_tokens=0, verified=True)
-    if record.intent == "refund_status" and record.failed_refund:
-        return finish("review", "failed_refund", draft=record.answer)
-    if record.intent == "return_check" and record.records and not record.policy_wording:
-        trace["verified"] = False
-        return finish("review", "missing_evidence")
-    if os.getenv("AUTO_REPLY") != "true":
-        return finish("review", "approval_required", draft=record.answer)
-    return finish("published", record.intent, reply=record.answer)
 
 
 def faq(s):
@@ -187,9 +167,9 @@ def evaluate(turn):
         for k in ("question", "tier", "ownership", "customer_id", "thread_id", "created")
         if k in turn
     }
-    out = graph.invoke({"turn": safe, "trace": {"policy": "v4", "workflow": "langgraph"}}, config)
+    out = graph.invoke({"turn": safe, "trace": {"policy": "v5", "workflow": "langgraph"}}, config)
     trace = out["trace"]
-    result = dict(out["result"], trace=trace)
+    result = {"source": "", "reply": "", "draft": "", **out["result"], "trace": trace}
     if out.get("__interrupt__"):
         result["checkpoint"] = pause(saver, config)
         trace["interrupted"] = True

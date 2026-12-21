@@ -4,6 +4,7 @@ import re
 from functools import lru_cache
 
 from app.knowledge.retrieval import load_encoder
+from app.commerce.lookup import item_aliases
 
 EXAMPLES = {
     "both": (
@@ -65,13 +66,7 @@ def classify_reports(messages):
 
 def parse(question, rows):
     """Bind a reported problem to a line only when the clause has a unique referent."""
-    aliases = {}
-    for row in rows:
-        name = row["item"]
-        for alias in (name, name.split()[-1]):
-            aliases.setdefault(alias.casefold(), set()).add(name)
-    names = sorted(aliases, key=len, reverse=True)
-    pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b", re.I)
+    aliases, pattern = item_aliases(rows)
     parts = [p.strip() for p in re.split(r"[,;.!?]|\b(?:and|but)\b", question, flags=re.I) if p.strip()]
     if not parts or len(parts) > 6:
         return {}, None

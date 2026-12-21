@@ -140,3 +140,9 @@
 - Added local semantic delivery classification, scoped item resolution, separate missing and damage reports, bounded follow-ups across interruptions, shipment facts and a staff-only return preview. Blocked early typing during new thread creation after reproducing a lost message in Chrome.
 - 82 local tests passed with the Docker encoder copied to the ignored cache (HF_HOME=$PWD/.local/hf). Offline evaluation gates passed. Verified the four-message customer journey and staff evidence in Chrome on Docker PostgreSQL, then tested recorded English voice, manual follow-up and monitoring. No live model calls.
 - Limited to English delivery examples, a single order and one item per issue. No automated financial or fulfillment actions. See SPEC section 9.
+
+## 2026-12-21 · Policy v5 and bounded investigation planning
+
+- Added typed LangGraph read plans, per-call evidence and timing, scoped item and order selection, interrupted follow-ups and full-result revalidation. Failed refund status can add shipment and policy checks. Staff retain action authority.
+- Passed 98 offline tests, JavaScript syntax checks and the evaluation gates. The first evaluation run identified missing empty fields for held results. Restored the common result shape and covered the no-session case. Automated manual sends remain 2/54 on the templated positives.
+- English synthetic cases cover at most six reads, with a 400-character planner budget. No live merchant writes or hosted model usage.

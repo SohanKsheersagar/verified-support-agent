@@ -41,6 +41,8 @@ def resolve(db, turn, reason):
     if reason == "uncertain" and REFERENCE.fullmatch(normalize(question)):
         if prior.get("intent") in LOOKUPS and prior.get("order_id") is None:
             return dict(base, intent=prior["intent"], reference=normalize(question).upper())
+    if len({check["order_id"] for check in trace.get("checks", [])}) > 1:
+        return None
     if reason in LOOKUPS and prior.get("order_id"):
         # An unqualified "it" cannot distinguish items across a split shipment.
         if (
@@ -54,6 +56,8 @@ def resolve(db, turn, reason):
             "where is the refund for that order",
             "where is it",
         }:
+            if normalize(question) in {"can i return it", "where is it"}:
+                base["line"] = prior["records"][0]
             return dict(base, intent=reason, reference=prior["order_id"])
     if reason == "uncertain" and "#" in source and PRONOUN.search(question):
         item = article(source)
@@ -90,3 +94,19 @@ def follow_up(turn, reason, trace):
 
 def current(db, turn, binding):
     return resolve(db, turn, binding["original_intent"]) == binding
+
+
+def recent(db, turn):
+    # A short interruption (FAQ, tracking) may sit between a question and its answer.
+    history = db.all(
+        """SELECT t.id,t.trace,t.state,t.reviewer FROM turns t JOIN threads h ON h.id=t.thread_id
+           WHERE h.customer_id=? AND h.id=? AND t.created<? AND t.created>=?
+           ORDER BY t.created DESC,t.id DESC LIMIT 8""",
+        (turn["customer_id"], turn["thread_id"], turn["created"], turn["created"] - 48 * 3600),
+    )
+    for row in history:
+        if row["state"] != "published" or row["reviewer"]:
+            break
+        trace = json.loads(row["trace"])
+        if trace.get("verified"):
+            yield row["id"], trace

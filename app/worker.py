@@ -72,6 +72,10 @@ def _finish(turn, result):
                 from app.agent.investigation import current as current_report
 
                 valid = current_report(db, turn, result)
+            elif "plan" in result["trace"]:
+                from app.agent.plan_execution import current as current_plan
+
+                valid = current_plan(db, turn, result)
             elif "lookup" in result["trace"]:
                 from app.commerce.lookup import current_lookup
 

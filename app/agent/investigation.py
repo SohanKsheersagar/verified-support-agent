@@ -1,12 +1,12 @@
 """Collect delivery reports without turning a customer's claim into a store fact."""
 
-import json
 import os
 from typing import Literal
 
 from pydantic import Field
 
 from app.agent.incidents import parse
+from app.agent.memory import recent
 from app.commerce import policy, store
 from app.commerce.lookup import references, question_only, render
 from app.contracts import Contract, Text
@@ -26,20 +26,10 @@ class Report(Contract):
 
 
 def context(db, turn):
-    # A short interruption (FAQ, tracking) may sit between a question and its answer.
-    history = db.all(
-        """SELECT t.id,t.trace,t.state,t.reviewer FROM turns t JOIN threads h ON h.id=t.thread_id
-           WHERE h.customer_id=? AND h.id=? AND t.created<? AND t.created>=?
-           ORDER BY t.created DESC,t.id DESC LIMIT 8""",
-        (turn["customer_id"], turn["thread_id"], turn["created"], turn["created"] - 48 * 3600),
-    )
-    for row in history:
-        if row["state"] != "published" or row["reviewer"]:
-            break
-        trace = json.loads(row["trace"])
-        if trace.get("verified") and trace.get("investigation"):
+    for key, trace in recent(db, turn):
+        if trace.get("investigation"):
             report = Report.model_validate(trace["investigation"])
-            report.parent = row["id"]
+            report.parent = key
             return report
     return Report()
 

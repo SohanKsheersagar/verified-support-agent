@@ -68,5 +68,25 @@
     "My order was lost in shipping",
     "The wrong item was sent",
     "I need to replace a broken product"
+  ],
+  "cancellation": [
+    "Please cancel my order.",
+    "Can I cancel this purchase before it ships?",
+    "I want to cancel my order."
+  ],
+  "exchange": [
+    "I'd like to exchange my item.",
+    "Can I exchange this for a different size?",
+    "Please exchange my order."
+  ],
+  "replacement": [
+    "Can I get a replacement?",
+    "Please replace my item.",
+    "I would like a replacement for my order."
+  ],
+  "address": [
+    "I need to change my shipping address.",
+    "Can I update the delivery address for my order?",
+    "Please ship to a different address."
   ]
 }

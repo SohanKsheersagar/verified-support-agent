@@ -12,9 +12,12 @@ REFERENCE = re.compile(r"\bTH[- ]?(\d{4})\b", re.I)
 LOOKUPS = {"order_status", "refund_status", "return_check"}
 
 
+ReadIntent = Literal["order_status", "refund_status", "return_check"]
+
+
 class Lookup(Contract):
     customer_id: Text
-    intent: Literal["order_status", "refund_status", "return_check"]
+    intent: ReadIntent
     order_id: str | None
     membership_at_purchase: str | None
     policy_version: str | None
@@ -32,6 +35,17 @@ def references(text):
 
 def question_only(text):
     return " ".join(REFERENCE.sub(" ", text).split())
+
+
+def item_aliases(rows):
+    aliases = {}
+    for row in rows:
+        name = row["item"]
+        for alias in (name, name.split()[-1]):
+            aliases.setdefault(alias.casefold(), set()).add(name)
+    names = sorted(aliases, key=len, reverse=True)
+    pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b", re.I)
+    return aliases, pattern
 
 
 def render(row, intent):
@@ -71,9 +85,14 @@ def render(row, intent):
     )
 
 
-def lookup(db, customer_id, question, intent):
+def lookup(db, customer_id, question, intent, line_id=None, focus=""):
     ids = references(question)
-    rows = store.lines(db, customer_id, order_id=ids[0] if len(ids) == 1 else None)
+    rows = store.lines(db, customer_id, line_id=line_id, order_id=ids[0] if len(ids) == 1 else None)
+    if rows and focus and not line_id:
+        aliases, pattern = item_aliases(rows)
+        mentioned = {name for word in pattern.findall(focus) for name in aliases[word.casefold()]}
+        if mentioned:
+            rows = [r for r in rows if r["item"] in mentioned]
     keys = sorted({r["order_id"] for r in rows})
     if len(ids) > 1 or len(keys) > 1 or re.search(r"\d", question_only(question)):
         answer = "Which order should I check? Please include one order number from My orders in your question."

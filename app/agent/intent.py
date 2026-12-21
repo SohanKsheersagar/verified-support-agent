@@ -6,6 +6,8 @@ from functools import lru_cache
 
 from app.settings import ROOT
 
+STAFF_ACTIONS = {"cancellation", "exchange", "replacement", "address"}
+
 
 @dataclass(frozen=True)
 class Intent:
@@ -41,7 +43,7 @@ def classify(text):
     if first == "urgent" and score >= 0.74:
         return Intent("urgent", round(best["urgent"], 4))
     if (
-        first in {"order_status", "refund_status", "return_check"}
+        first in {"order_status", "refund_status", "return_check"} | STAFF_ACTIONS
         and score >= 0.79
         and score - best[runner_up] >= 0.02
     ):
