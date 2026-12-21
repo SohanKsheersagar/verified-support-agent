@@ -8,6 +8,7 @@ from app.contracts import Contract, Text
 
 from app.api.auth import staff
 from app.storage.db import transaction
+from app.storage import tickets
 from app.privacy import SECRET
 
 router = APIRouter(prefix="/admin")
@@ -17,7 +18,9 @@ router = APIRouter(prefix="/admin")
 def queue(user=Depends(staff)):
     with transaction() as db:
         rows = db.all("""SELECT t.id,t.question,t.thread_id,t.state,t.created,t.channel,t.reason,
-                         h.customer_id,t.finished,t.trace,t.reviewer FROM turns t JOIN threads h ON t.thread_id=h.id
+                         h.customer_id,t.finished,t.trace,t.reviewer,m.ticket_id
+                         FROM turns t JOIN threads h ON t.thread_id=h.id
+                         LEFT JOIN ticket_turns m ON m.turn_id=t.id
                          ORDER BY CASE t.state WHEN 'escalate' THEN 0 WHEN 'review' THEN 1
                          WHEN 'running' THEN 2 WHEN 'queued' THEN 3 ELSE 4 END, t.created DESC""")
         worker = db.one("SELECT updated FROM heartbeat WHERE id='worker'")
@@ -79,6 +82,7 @@ def detail(key: str, user=Depends(staff)):
         if not row:
             raise HTTPException(404, "Unknown turn")
         row.pop("lease")
+        row["ticket"] = tickets.brief(db, row)
         row["trace"] = json.loads(row["trace"])
         if row["trace"].get("retrieval") == "hybrid":
             from app.knowledge.passages import article
@@ -144,5 +148,6 @@ def review(key: str, data: Review, user=Depends(staff)):
         if data.release and pending:
             raise HTTPException(409, "Other turns are pending. Keep the thread with staff.")
         if data.release:
+            tickets.close(db, thread_id, user["id"])
             db.execute("UPDATE threads SET ownership='' WHERE id=?", (thread_id,))
     return {"state": "published"}

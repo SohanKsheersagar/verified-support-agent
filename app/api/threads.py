@@ -57,6 +57,7 @@ class Message(Contract):
     reply: str = Field(max_length=2000)
     source: str
     human: bool
+    ticket_id: str | None
 
 
 @router.get("/threads/{thread_id}", response_model=list[Message])
@@ -67,7 +68,8 @@ def history(thread_id: str, user=Depends(customer)):
             """SELECT id,question,channel,state,created,
                          CASE WHEN state='published' THEN reply ELSE '' END AS reply,
                          CASE WHEN state='published' THEN source ELSE '' END AS source,
-                         reviewer IS NOT NULL AS human FROM turns WHERE thread_id=? ORDER BY created""",
+                         reviewer IS NOT NULL AS human, m.ticket_id FROM turns t
+                         LEFT JOIN ticket_turns m ON m.turn_id=t.id WHERE thread_id=? ORDER BY created""",
             (thread_id,),
         )
 

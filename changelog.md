@@ -129,3 +129,8 @@
 
 - Added an optional local speech image and a synthetic HTTP smoke test. Confirmed the Cloud C12 reply, same-thread care follow-up, English WAV transcription, published tracking answer, playback, Prometheus scrape and four loaded rules. No physical microphone test.
 - All 72 local tests and [the initial hosted workflow](https://github.com/SohanKsheersagar/verified-support-agent/actions/runs/50623943605) passed. The rerun sent two of 54 templated positives and held all 64 challenge and audit cases. Updated benchmark timings and documented the gap between retrieval and release.
+
+## 2026-12-21 · Investigation tickets
+
+- Added a durable SUP reference for new review and escalation decisions, grouped until staff release. Staff see the customer's account, request history, evidence, current matching order and refund records, and suggested next step. Customer responses expose only the reference.
+- Verified the SQLite ticket lifecycle, priority upgrade, access checks and guarded release alongside portal and worker tests. Existing held messages retain the previous review workflow. Tickets stay in the local database.

@@ -61,3 +61,15 @@ CREATE TABLE IF NOT EXISTS identities(
     issuer TEXT NOT NULL, subject TEXT NOT NULL, account_id TEXT NOT NULL REFERENCES accounts(id),
     PRIMARY KEY(issuer,subject)
 );
+
+CREATE TABLE IF NOT EXISTS support_tickets(
+    id TEXT PRIMARY KEY, thread_id TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+    opened DOUBLE PRECISION NOT NULL, closed DOUBLE PRECISION, closed_by TEXT REFERENCES accounts(id),
+    priority TEXT NOT NULL CHECK(priority IN ('standard','urgent')), reason TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS open_ticket ON support_tickets(thread_id) WHERE closed IS NULL;
+CREATE TABLE IF NOT EXISTS ticket_turns(
+    turn_id TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
+    ticket_id TEXT NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ticket_messages ON ticket_turns(ticket_id);

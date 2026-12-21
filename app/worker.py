@@ -101,6 +101,10 @@ def _finish(turn, result):
             db.execute("INSERT INTO graph_pauses VALUES (?,?)", (turn["id"], result["checkpoint"]))
         now = time.time()
         trace = result.get("trace", {})
+        if state in ("review", "escalate"):
+            from app.storage import tickets
+
+            tickets.attach(db, turn, trace, state, reason)
         trace["decision"] = DecisionRecord(
             turn_id=turn["id"],
             customer_id=turn["customer_id"],

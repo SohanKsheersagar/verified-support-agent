@@ -1,3 +1,4 @@
+import { ticketPanel } from './ticket.js';
 import { api, element, find, notice, row } from './common.js';
 
 const detail = find('turnDetail');
@@ -14,12 +15,12 @@ function showQueue() {
   const turns = (queue?.turns || []).filter(turn =>
     (!state || turn.state === state) && (!channel || turn.channel === channel) &&
     (!age || turn.created >= Date.now() / 1000 - age) &&
-    [turn.thread_id, turn.customer_id, turn.question].some(value => value.toLowerCase().includes(query)));
+    [turn.ticket_id || '', turn.thread_id, turn.customer_id, turn.question].some(value => value.toLowerCase().includes(query)));
   const snapshot = JSON.stringify([turns, selected]);
   if (snapshot === displayed) return;
   displayed = snapshot;
   find('queue').replaceChildren(...(turns.length ? turns.map((turn) =>
-    row(turn.state + ' · ' + turn.question, selected === turn.id, () => open(turn.id).catch(report))) :
+    row([turn.ticket_id, turn.state, turn.question].filter(Boolean).join(' · '), selected === turn.id, () => open(turn.id).catch(report))) :
     [element('p', 'No matching turns.', 'muted')]));
 }
 
@@ -60,7 +61,7 @@ function reviewForm(id, turn) {
   field(form, 'Decision reason', reason);
   const release = element('input');
   release.type = 'checkbox';
-  field(form, 'Return future questions to the agent after this reply', release);
+  field(form, 'Close this case and return future questions to the agent after this reply', release);
   const submit = element('button', 'Publish reply', 'primary');
   form.append(submit);
   form.onsubmit = async (event) => {
@@ -105,6 +106,7 @@ async function open(id) {
     element('p', 'Thread ' + turn.thread_id, 'muted'),
     element('p', turn.reason || ''),
   );
+  if (turn.ticket) detail.append(ticketPanel(turn.ticket));
   if (turn.manual_candidates) {
     const section = element('details');
     section.open = turn.state === 'review';

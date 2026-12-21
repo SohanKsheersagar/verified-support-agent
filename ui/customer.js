@@ -54,6 +54,7 @@ async function refreshHistory() {
         source.href = '/articles/' + encodeURIComponent(turn.source);
         reply.append(source);
       }
+      if (turn.ticket_id) reply.append(element('p', 'Case ' + turn.ticket_id, 'muted'));
       content.append(reply);
     } else {
       const status = {
@@ -61,7 +62,7 @@ async function refreshHistory() {
         escalate: 'I’ve flagged this for priority review. Please keep passwords and card details out of chat.',
         failed: 'Processing failed. Please try again.',
       }[turn.state] || 'Working on your message…';
-      content.append(bubble('Conversation status', status));
+      content.append(bubble(turn.ticket_id || 'Conversation status', status));
     }
   }
   timeline.replaceChildren(content);
