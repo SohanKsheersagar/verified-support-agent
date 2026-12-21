@@ -121,6 +121,8 @@ find('newThread').onclick = async (event) => {
   const button = event.currentTarget;
   if (sending) return;
   button.disabled = true;
+  // The previous conversation remains visible until the new thread is ready.
+  message.disabled = true;
   const current = session;
   notice();
   try {
@@ -129,18 +131,19 @@ find('newThread').onclick = async (event) => {
     await refreshCustomer();
     if (!active || session !== current) return;
     await open(id);
-    message.focus();
   } catch (error) {
     report(error);
   } finally {
     button.disabled = false;
+    message.disabled = false;
+    if (active && session === current) message.focus();
   }
 };
 
 find('compose').onsubmit = async (event) => {
   event.preventDefault();
   const text = message.value.trim();
-  if (!active || !thread || !text || sending) return;
+  if (!active || !thread || !text || sending || message.disabled) return;
   const channel = message.value === message.dataset.transcript ? 'voice' : 'text';
   const destination = thread;
   voiceTurns.clear();

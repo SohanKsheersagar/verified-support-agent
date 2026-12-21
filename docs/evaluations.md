@@ -68,3 +68,7 @@ Only with billing disabled and explicit permission, run `.venv/bin/python -m eva
 | PK-101 compatibility | Paraphrase held | 1145 | 187 | 368 |
 
 The provider reported 335 prompt and 654 total tokens across two calls. This measures usage only. The offline demo can send the exact approved compatibility passage even though a hosted rewrite requires review.
+
+### Multi-turn investigations
+
+Run `.venv/bin/python -m unittest tests.test_investigation tests.test_tickets` with the pinned encoder available. Check item binding in either response format, a tracking interruption, overnight resumption, ambiguous orders, contradictory or stale records, failure to clarify, restricted responses, staff release and ticket continuity. These are regression scenarios. Independent multilingual and real-world dialogue coverage remains unmeasured.

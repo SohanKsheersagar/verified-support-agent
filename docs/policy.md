@@ -30,3 +30,7 @@ Only approved FAQ candidates and accepted public manual sections can reach a dra
 - Save message, routing reason, policy version, trace and queue state atomically. Confirm handoff only after commit. Alert on overdue cases, lost worker heartbeat and failed jobs. Keep customer status visible across refresh.
 - Track staff assignment, decision, timestamp and reason. Only staff may release a held thread. Never let retries publish duplicates. Acknowledge urgent cases with approved status text only.
 - Disable the affected automatic topic immediately on an unsafe send, cross-customer leak or missed critical escalation. Add a regression case and require fresh review.
+
+### Delivery reports and staff tickets
+
+Preserve triage precedence. With AUTO_REPLY enabled, the delivery workflow may ask for a missing order number, item or symptom and quote scoped shipping status. Treat damage and nonreceipt as customer reports. Keep policy previews internal. Hold unresolved, conflicting and action-requiring cases for staff. Never treat a short item answer or an affirmative as authorization to create a return, replacement or refund. A held turn must receive a durable ticket link before the UI acknowledges the handoff. Staff release closes the case only when no turns remain pending.

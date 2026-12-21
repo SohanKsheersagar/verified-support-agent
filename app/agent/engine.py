@@ -41,6 +41,14 @@ def route(s):
     decision = triage(t["question"], t, public_articles(catalog()), prior=t["ownership"])
     t, reason = memory.follow_up(t, decision.reason, s["trace"])
     s["trace"].update(intent=reason, similarity=decision.similarity)
+    if reason in ("uncertain", "missing_detail") and all(
+        t.get(k) for k in ("thread_id", "customer_id", "created")
+    ) and "memory" not in s["trace"] and len(t["question"]) <= 400:
+        from app.agent.investigation import investigate
+
+        result = investigate(t, s["trace"])
+        if result:
+            return {"result": result}
     if reason in LOOKUPS and t.get("customer_id"):
         return {"branch": "store", "turn": t}
     if decision.route == "candidate":

@@ -68,6 +68,10 @@ def _finish(turn, result):
             binding = result["trace"].get("memory")
             if binding and not current_reference(db, turn, binding):
                 valid = False
+            elif "investigation" in result["trace"]:
+                from app.agent.investigation import current as current_report
+
+                valid = current_report(db, turn, result)
             elif "lookup" in result["trace"]:
                 from app.commerce.lookup import current_lookup
 

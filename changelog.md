@@ -134,3 +134,9 @@
 
 - Added a durable SUP reference for new review and escalation decisions, grouped until staff release. Staff see the customer's account, request history, evidence, current matching order and refund records, and suggested next step. Customer responses expose only the reference.
 - Verified the SQLite ticket lifecycle, priority upgrade, access checks and guarded release alongside portal and worker tests. Existing held messages retain the previous review workflow. Tickets stay in the local database.
+
+## 2026-12-21 · Multi-turn delivery investigation
+
+- Added local semantic delivery classification, scoped item resolution, separate missing and damage reports, bounded follow-ups across interruptions, shipment facts and a staff-only return preview. Blocked early typing during new thread creation after reproducing a lost message in Chrome.
+- 82 local tests passed with the Docker encoder copied to the ignored cache (HF_HOME=$PWD/.local/hf). Offline evaluation gates passed. Verified the four-message customer journey and staff evidence in Chrome on Docker PostgreSQL, then tested recorded English voice, manual follow-up and monitoring. No live model calls.
+- Limited to English delivery examples, a single order and one item per issue. No automated financial or fulfillment actions. See SPEC section 9.

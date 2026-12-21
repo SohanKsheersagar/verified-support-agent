@@ -49,3 +49,27 @@ class Tickets(unittest.TestCase):
         new = self.client.get(next_case).json()["ticket"]
         self.assertNotEqual(new["id"], ticket)
         self.assertEqual(len(new["steps"]), 1)
+
+    def test_delivery_evidence_and_voice_follow_up(self):
+        from tests.test_investigation import START
+
+        for index, question in enumerate([START, "The daypack", "The jacket", "The zipper is stuck"]):
+            data = dict(message_id=str(index), text=question, channel="voice" if index == 1 else "text")
+            key = self.post(self.thread + "/turns", data, 202)["id"]
+            self.assertTrue(process_one())
+        self.assertEqual(self.post(self.thread + "/turns", data, 202)["id"], key)
+        self.assertFalse(process_one())
+        history = self.client.get(self.thread).json()
+        self.assertEqual(len(history), 4)
+        self.assertNotIn("RET-v1", str(history))
+        self.login("admin")
+        detail = self.client.get("/admin/turns/" + key).json()
+        ticket = detail["ticket"]
+        self.assertEqual(ticket["id"], history[-1]["ticket_id"])
+        self.assertEqual(ticket["steps"][1]["channel"], "voice")
+        info = ticket["investigation"]
+        self.assertEqual(info["issues"], {"missing": "Trail daypack", "damaged": "Alpine rain jacket"})
+        self.assertIn("RET-v1", str(info["findings"]))
+        self.assertEqual(info["notes"][-1], "The zipper is stuck")
+        self.assertEqual(len(ticket["records"]), 2)
+        self.assertTrue(detail["trace"]["interrupted"])

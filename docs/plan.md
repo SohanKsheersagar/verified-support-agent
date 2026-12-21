@@ -24,3 +24,7 @@ Each stage owns a testable handoff. The coordinator reviews files and reruns che
 - Disable AUTO_MANUALS to hold manual responses. Disable AUTO_REPLY to hold other substantive automated answers. Restart workers and verify the effective environment. The isolated showcase intentionally overrides these switches.
 
 For any unsafe output, disable the affected route, preserve a redacted reproduction, identify whether retrieval, ranking, routing, generation or publication failed, add a test, then repeat the release checks before reenabling it.
+
+## Delivery and ticket increment
+
+[Delivery investigations](../SPEC.md#9-delivery-investigations-and-human-handoff) passed the SQLite conversation and ticket tests and a Docker PostgreSQL customer-to-staff walkthrough. Remaining work includes independent multi-turn labels, multi-order incidents, case assignment and SLA delivery.
