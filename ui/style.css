@@ -93,3 +93,4 @@ input[type=checkbox] { width:auto; display:inline; margin-left:.6rem; }
 .commerce button { margin: .65rem .45rem 0 0; }
 .orderFields { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(12rem,100%),1fr)); }
 .orderFields select { max-width: 100%; }
+.message button[aria-pressed="true"] { outline: 2px solid currentColor; font-weight: bold; }

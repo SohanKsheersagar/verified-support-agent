@@ -33,3 +33,35 @@ class CorpusTests(unittest.TestCase):
         for split, ids in products.items():
             self.assertGreaterEqual(len(ids), 50)
             self.assertTrue(any(c["expected"] is None and c["split"] == split for c in cases))
+
+    def test_manual_labels_are_independent_and_grounded(self):
+        import json
+
+        from app.knowledge.passages import passages
+        from evals.ci import BASELINES
+
+        texts = set()
+        for name in ("manual_topics", "intent_examples"):
+            data = json.loads((ROOT / f"data/{name}.json").read_text())
+            for group in data.values():
+                for examples in (group.values() if isinstance(group, dict) else [group]):
+                    texts.update(example.casefold().strip() for example in examples)
+        public = passages()
+        seen = set()
+        for name in BASELINES:
+            if not name.startswith("manual_"):
+                continue
+            for line in (ROOT / f"evals/{name}.jsonl").read_text().splitlines():
+                case = json.loads(line)
+                question = case["question"].casefold().strip()
+                self.assertNotIn(question, texts)
+                self.assertNotIn(question, seen)
+                seen.add(question)
+                target = case["expected"]
+                if target is None:
+                    self.assertEqual(case["facts"], [])
+                else:
+                    self.assertTrue(case["facts"])
+                    for fact in case["facts"]:
+                        self.assertTrue(fact.strip())
+                        self.assertIn(fact, public[target]["answer"])

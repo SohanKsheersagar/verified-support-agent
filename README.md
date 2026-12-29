@@ -8,15 +8,26 @@ Local synthetic support demo. The customer portal and staff console share one lo
 
 [System walkthrough](SPEC.md) · [Hybrid retrieval design](docs/integration.md) · [Measured results](docs/benchmark.md)
 
-The LangGraph worker chooses public manuals, approved FAQ evidence, authenticated store records or a human handoff. The synthetic knowledge base has 758 searchable sections. On 54 answerable templated test queries, dense search ranked the expected section first 34 times. Rank fusion reached 47. Entity expansion and reranking reached 54. The stricter publication gate automatically released two of those 54. It held all 64 separately authored manual questions for human review. See [independent results](docs/benchmark.md) and [operational decisions](docs/operations.md).
+One LangGraph worker handles text and voice. It selects approved policy articles, public manuals, authenticated store records or a staff handoff. Hybrid search combines BM25 and BGE over 758 synthetic sections. On 54 standard manual questions, dense retrieval ranked the right section first 34 times. Fusion reached 47 and reranking reached 54.
+
+With the prepared local Qwen model, the agent answered **116 of 126** answerable manual questions and withheld **66 of 66** negative controls. The local model decides which approved text answers the question. Staff handle unsupported details. These are [synthetic results](docs/benchmark.md#local-manual-decisions-in-v8). Most cases have informed development. The final 20 fresh cases yielded nine correct answers, one missed answer and ten correct handoffs.
 
 For a clean installation follow [setup](docs/setup.md), including the local BGE download. In the prepared workspace run `.venv/bin/python -m app.demo --showcase`. Sign in as Asha. Use a new conversation after each staff handoff.
 
 1. Ask “Which cover fits PK-101 in a downpour?” Open the source link. In a second browser profile, sign in as admin and compare dense, lexical, fused and reranked results in the processing trace.
 2. Ask “Where is my order TH-1001?” The store branch checks the account and uses zero model tokens.
-3. Ask “How many litres can I fit in PK-114?” The capacity and reservoir sections are close. Staff can inspect both and ask which capacity the customer means. Publish a reply and inspect the resumed trace.
+3. In a new thread, ask “What size water bladder can I slip into my Alder 12 daypack?” Look for the 1 L reservoir in the answer.
+4. Ask “Does the PK-101 hydration sleeve have insulation to keep water cold?” The manual lacks that detail. Staff can inspect the passages and handle the case.
 
-To reproduce the table run `HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark`. The offline showcase serves exact passages. Normal mode supports model-generated drafts with human review.
+To reproduce the table run `HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark`. Run `.venv/bin/python -m evals.manual_quality` to score the local selector separately. The offline showcase serves verified passages or approved fact sentences. Normal mode supports model-generated drafts with human review.
+
+## Try a conversation
+
+As Asha, ask “What are my recent orders?” Select “the jacket”. Press **Start call** once, allow the microphone and ask “Can I return it?” The reply should give the jacket deadline and conditions. In a new conversation try “Where is it?” The agent can use the last verified item without asking you to recap.
+
+Try “How long is the return window? Who pays for return shipping?” Open the combined source. Mark an answer **Incomplete**, then select **Negative feedback** as staff to assess the issue. [Conversation tests](docs/evaluations.md#conversation-quality) check the answers and store records.
+
+The browser shows interim recognition and sends one final question automatically after a pause. The prepared Mac uses Metal Whisper for English and Kokoro for playback. See [call timing and reproduction](docs/evaluations.md#measuring-time-to-first-audio). Speak during a reply to interrupt. **End call**, a hidden page, changing conversations or a handoff stops the microphone. There is no telephone number or outbound dialing.
 
 ## What the launcher does
 
@@ -42,7 +53,7 @@ cd /Users/sohan/Documents/support
 
 For the customer picker, **use `.venv/bin/python -m app.demo --showcase` instead**. This uses a separate local database. Choose Asha and ask “Where is my order TH-1001?” Then open My orders & returns. See [the walkthrough and policy spec](docs/commerce.md) for partial refunds, staff approvals and all four profiles.
 
-The prepared workspace uses local Silero VAD, Whisper and Kokoro. Tap Finish to end a recording and check the transcript before sending. Use English for the demo. Hindi and Hinglish transcripts were unreliable in synthetic tests. See [voice setup](docs/setup.md) when installing from a clone.
+The prepared workspace uses local Silero VAD, Whisper and Kokoro. Use English for the demo. Hindi and Hinglish transcripts were unreliable in synthetic tests. See [voice setup](docs/setup.md) when installing from a clone.
 
 Open [the local portal](http://127.0.0.1:8000). On first launch the terminal prints randomly generated passwords for the fictional customers and admin. Save them locally. Use two browser profiles or a private window for simultaneous sessions. Stop with Ctrl+C.
 
@@ -53,4 +64,4 @@ Open [the local portal](http://127.0.0.1:8000). On first launch the terminal pri
 
 [Setup and voice installation](docs/setup.md) · [Specification](SPEC.md) · [Policy](docs/policy.md) · [Evaluation guide](docs/evaluations.md) · [Phase status](docs/plan.md) · [Changelog](changelog.md)
 
-This is a loopback-only demo. Use synthetic data. Orders and return requests persist locally. Payments, shipping changes and telephone calls are simulated or outside the demo.
+This is a loopback-only demo. Use synthetic data. Orders and return requests persist locally. Payments and shipping changes are simulated. **Start call** simulates a phone conversation entirely in the browser.

@@ -1,35 +1,76 @@
-"""Resolve a single explicit follow-up from a recent verified turn in this thread."""
+"""Resolve verified context in the active thread, then the last session of the same owner."""
 
 import json
 import re
 
-from app.agent.context import covered
+from app.knowledge.ranking import CODE
+from app.agent.order_focus import named_item, order_reference
+from app.agent.recap import prior_thread
 from app.agent.policy import normalize
-from app.commerce.lookup import LOOKUPS, REFERENCE
+from app.commerce import store
+from app.commerce.lookup import LOOKUPS, REFERENCE, item_aliases
 from app.knowledge.passages import article
 from app.storage.db import transaction
 
 MAX_GAP = 30 * 60
+SESSION_GAP = 48 * 3600
 PRONOUN = re.compile(r"\b(?:it|this product|that product)\b", re.I)
 
 
-def previous(db, turn):
-    row = db.one(
-        """SELECT t.id,t.state,t.source,t.reviewer,t.trace
-                FROM threads h JOIN turns t ON t.thread_id=h.id
-                WHERE h.customer_id=? AND h.id=? AND t.created<? AND t.created>=?
-                ORDER BY t.created DESC,t.id DESC LIMIT 1""",
-        (turn["customer_id"], turn["thread_id"], turn["created"], turn["created"] - MAX_GAP),
+def neutral(db, owner, row, trace):
+    if row["source"] in {"WELCOME", "SCOPE", "THANKS", "GIFT-1"} or trace.get("template") == "recap":
+        return True
+    # General policy questions introduce no new item. Never skip a named item or exception.
+    if set(row["source"].split("+")) <= {"WINDOW", "RET-1", "INSPECT", "AMOUNT"}:
+        rows = store.lines(db, owner)
+        return not rows or not item_aliases(rows)[1].search(row["question"])
+    return False
+
+
+def history(db, turn, age, boundary=None):
+    rows = db.execute(
+        """SELECT t.id,t.question,t.created,t.finished,t.state,t.source,t.reviewer,t.trace,f.rating
+           FROM threads h JOIN turns t ON t.thread_id=h.id
+           LEFT JOIN reply_feedback f ON f.turn_id=t.id
+           WHERE h.customer_id=? AND h.id=? AND t.created<?
+           ORDER BY t.created DESC,t.id DESC""",
+        (turn["customer_id"], turn["thread_id"], turn["created"]),
     )
-    if not row or row["state"] != "published" or row["reviewer"] is not None:
-        return None
-    trace = json.loads(row["trace"])
-    if trace.get("verified") is not True:
-        return None
-    return row, trace
+    newer = turn["created"]
+    has_context = False
+    for row in rows:
+        if boundary and (not row["finished"] or row["finished"] >= boundary):
+            return
+        if newer - row["created"] > age:
+            return
+        newer = row["created"]
+        if row["state"] != "published" or row["reviewer"] is not None:
+            return
+        if row["rating"] in {"incorrect", "incomplete"}:
+            return
+        trace = json.loads(row["trace"])
+        if trace.get("verified") is True:
+            if neutral(db, turn["customer_id"], row, trace):
+                continue
+            has_context = True
+            yield row, trace
+        elif trace.get("template") != "clarify":
+            return
+    if not has_context and boundary is None:
+        prior = prior_thread(db, turn)
+        if prior and not prior["ownership"]:
+            past = dict(turn, thread_id=prior["id"])
+            yield from history(db, past, SESSION_GAP, prior["boundary"])
+
+
+def previous(db, turn):
+    return next(history(db, turn, MAX_GAP), None)
 
 
 def resolve(db, turn, reason):
+    selected = named_item(db, turn, reason)
+    if selected:
+        return selected
     found = previous(db, turn)
     if not found:
         return None
@@ -43,30 +84,15 @@ def resolve(db, turn, reason):
             return dict(base, intent=prior["intent"], reference=normalize(question).upper())
     if len({check["order_id"] for check in trace.get("checks", [])}) > 1:
         return None
-    if reason in LOOKUPS and prior.get("order_id"):
-        # An unqualified "it" cannot distinguish items across a split shipment.
-        if (
-            normalize(question) in {"can i return it", "where is it"}
-            and len(prior.get("records", [])) != 1
-        ):
-            return None
-        if normalize(question) in {
-            "can i return it",
-            "can i return that order",
-            "where is the refund for that order",
-            "where is it",
-        }:
-            if normalize(question) in {"can i return it", "where is it"}:
-                base["line"] = prior["records"][0]
-            return dict(base, intent=reason, reference=prior["order_id"])
+    reference = order_reference(question, reason, prior)
+    if reference:
+        return dict(base, **reference)
     if reason == "uncertain" and "#" in source and PRONOUN.search(question):
         item = article(source)
         if item and item["version"] == trace.get("version"):
             sku = source.split("#")[0]
-            expanded = PRONOUN.sub(sku, question, count=1)
-            if any(
-                covered(expanded, sku + "#" + section) for section in ("care", "specs", "compatibility")
-            ):
+            # Bind a pronoun only. The new question still needs fresh retrieval and coverage.
+            if not sku.startswith("GUIDE-") and not CODE.search(question):
                 return dict(base, intent=reason, reference=sku)
     return None
 
@@ -76,11 +102,7 @@ def follow_up(turn, reason, trace):
     if not all(turn.get(k) for k in ("thread_id", "customer_id", "created")):
         return turn, reason
     q = turn["question"]
-    if reason in LOOKUPS and not re.search(r"\b(?:it|that order)\b", q, re.I):
-        return turn, reason
-    if reason not in LOOKUPS and not (
-        reason == "uncertain" and (PRONOUN.search(q) or REFERENCE.fullmatch(normalize(q)))
-    ):
+    if reason not in LOOKUPS | {"uncertain"} or len(q) > 400:
         return turn, reason
     with transaction() as db:
         binding = resolve(db, turn, reason)
@@ -97,16 +119,5 @@ def current(db, turn, binding):
 
 
 def recent(db, turn):
-    # A short interruption (FAQ, tracking) may sit between a question and its answer.
-    history = db.all(
-        """SELECT t.id,t.trace,t.state,t.reviewer FROM turns t JOIN threads h ON h.id=t.thread_id
-           WHERE h.customer_id=? AND h.id=? AND t.created<? AND t.created>=?
-           ORDER BY t.created DESC,t.id DESC LIMIT 8""",
-        (turn["customer_id"], turn["thread_id"], turn["created"], turn["created"] - 48 * 3600),
-    )
-    for row in history:
-        if row["state"] != "published" or row["reviewer"]:
-            break
-        trace = json.loads(row["trace"])
-        if trace.get("verified"):
-            yield row["id"], trace
+    for row, trace in history(db, turn, SESSION_GAP):
+        yield row["id"], trace

@@ -10,14 +10,14 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.types import interrupt
 
 from app.agent.checkpoints import pause
-from app.agent import context, memory
+from app.agent import context, manual, memory
 from app.agent.policy import triage
 from app.agent.telemetry import span
 from app.agent.verification import check
 from app.agent.planner import dispatch
 from app.agent.plan_execution import store
-from app.knowledge.catalog import catalog, public_articles, version
-from app.knowledge.retrieval import retrieve
+from app.knowledge.catalog import approved_block, catalog, public_articles, version
+from app.knowledge.retrieval import retrieve_many
 from app.llm.gateway import generate
 
 
@@ -26,6 +26,7 @@ class TurnState(TypedDict, total=False):
     trace: dict
     branch: str
     source: str
+    queries: tuple[tuple[str, str], ...]
     evidence: dict
     proposal: dict
     result: dict
@@ -40,12 +41,23 @@ def route(s):
     t = s["turn"]
     public = public_articles(catalog())
     decision = triage(t["question"], t, public, prior=t["ownership"])
-    expanded, reason = memory.follow_up(t, decision.reason, s["trace"])
+    reason = decision.reason
+    if not decision.requests:
+        t, reason = memory.follow_up(t, reason, s["trace"])
     s["trace"].update(intent=reason, similarity=decision.similarity)
-    planned = dispatch(t, decision, s["trace"])
+    planned = dispatch(s["turn"], decision, s["trace"])
     if planned:
         return planned
-    t = expanded
+    if decision.route == "recap":
+        from app.agent.recap import respond
+
+        return {"result": respond(t, s["trace"])}
+    if decision.route == "bundle":
+        return {
+            "branch": "faq",
+            "source": "+".join(key for _, key in decision.requests),
+            "queries": decision.requests,
+        }
     if decision.route == "candidate":
         return {"branch": "faq", "source": reason}
     if decision.route == "clarify":
@@ -58,32 +70,25 @@ def route(s):
 
 def faq(s):
     public = public_articles(catalog())
-    hits, method = retrieve(public, s["turn"]["question"])
-    s["trace"].update(retrieved=hits, retrieval=method)
-    if s["source"] not in hits:
+    source = s["source"]
+    block = approved_block(source, public)
+    if not block:
         return finish("review", "missing_evidence")
-    return {"evidence": {key: dict(public[key], version=version(public[key])) for key in hits}}
+    trace = s["trace"]
+    requests = s.get("queries", ((s["turn"]["question"], source),))
+    groups, trace["retrieval"] = retrieve_many(public, [q for q, _ in requests])
+    trace["retrieved"] = [key for hits in groups for key in hits]
+    if len(groups) != len(requests) or any(
+        expected not in hits for (_, expected), hits in zip(requests, groups, strict=True)
+    ):
+        return finish("review", "missing_evidence")
+    return {"evidence": {source: dict(block, version=version(block))}}
 
 
 def manuals(s):
-    from app.knowledge.hybrid import search
-
-    result = search(s["turn"]["question"])
-    hits = result["hits"]
-    s["trace"].update(
-        retrieval="hybrid",
-        corpus=result.get("corpus"),
-        accepted=result["accepted"],
-        margin=result.get("margin"),
-        retrieved=[h["id"] for h in hits[:5]],
-        ranking=[{k: h[k] for k in ("id", "score", "topic", "similarity")} for h in hits[:5]],
-        candidates={k: result[k][:5] for k in ("dense", "lexical", "fused")},
-    )
-    if not hits or not result["accepted"]:
+    best = manual.retrieve(s["turn"]["question"], s["trace"])
+    if not best:
         return finish("review", "insufficient_relevance")
-    best = hits[0]
-    s["trace"]["covered"] = context.sufficient(s["turn"]["question"], best, s["trace"])
-    s["trace"]["manual_backend"] = "pgvector" if os.getenv("MANUAL_PGVECTOR") == "true" else "memory"
     return {
         "source": best["id"],
         "evidence": {best["id"]: {k: best[k] for k in ("title", "answer", "version")}},
@@ -93,10 +98,13 @@ def manuals(s):
 def draft(s):
     question = s["turn"]["question"]
     if s["branch"] == "manuals":
-        # Keep raw user instructions and personal details out of provider prompts.
         question = context.public_topic(s["source"], s["evidence"][s["source"]])
     proposal, meta = generate(question, s["evidence"], s["source"])
     s["trace"].update(meta)
+    local = s["trace"].get("answerability", {})
+    if local.get("status") == "local":
+        for field in ("input_tokens", "tokens"):
+            s["trace"][field] = local[field]
     if "error" in meta:
         return finish("review", meta["error"])
     if meta.get("provider") != "offline":
@@ -118,7 +126,10 @@ def verify(s):
         s["branch"] == "manuals" and os.getenv("AUTO_MANUALS") != "true"
     ):
         return finish("review", "approval_required", draft=proposal["draft"])
-    return finish("published", "approved", reply=proposal["draft"], source=s["source"])
+    reply = proposal["draft"]
+    if s["branch"] == "manuals":
+        reply = manual.response(s["source"], reply, s["trace"])
+    return finish("published", "approved", reply=reply, source=s["source"])
 
 
 def human(s):
@@ -167,7 +178,7 @@ def evaluate(turn):
         for k in ("question", "tier", "ownership", "customer_id", "thread_id", "created")
         if k in turn
     }
-    out = graph.invoke({"turn": safe, "trace": {"policy": "v5", "workflow": "langgraph"}}, config)
+    out = graph.invoke({"turn": safe, "trace": {"policy": "v8", "workflow": "langgraph"}}, config)
     trace = out["trace"]
     result = {"source": "", "reply": "", "draft": "", **out["result"], "trace": trace}
     if out.get("__interrupt__"):

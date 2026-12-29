@@ -1,4 +1,4 @@
-# Support policy v5 · fictional store
+# Support policy v8 · fictional store
 
 Applies to text and final speech transcripts. The worker publishes eligible answers in the fictional local demo. No money movement occurs. Production automatic replies stay disabled until approval.
 
@@ -10,16 +10,18 @@ Applies to text and final speech transcripts. The worker publishes eligible answ
 | 4 | Missing topic | **Clarify** using a fixed question. Never guess a financial or account detail. |
 | 5 | Approved low-risk FAQ with the matching public evidence | **Send** the complete approved answer. General return shipping terms are allowed. A specific refund request requires review. |
 | 6 | Read-only order, return eligibility or refund status | Consult [scoped store records](commerce.md). Recheck before sending. Require AUTO_REPLY=true. |
-| 7 | Public product or guide evidence | Require an [accepted ranking](integration.md), an approved complete product question form, a verified full passage, AUTO_REPLY and AUTO_MANUALS. General guide questions and other phrasings require staff review. Diagnostic QA and NLI scores grant no authority. Hold paraphrases for staff. |
+| 7 | Public product or guide evidence | Require an [accepted ranking](integration.md), a verified full passage, AUTO_REPLY and AUTO_MANUALS. A reviewed complete form or the offline local selector must establish coverage. Only approved text may be sent. Missing facts, unresolved variants and failed interpretation require review. |
 | 8 | Anything else, including incomplete evidence, uncertain intent, unrecognized phrasing or conflicting information | **Review** with a reason. Absence of a flag alone cannot authorize a send. |
 
-The [article catalog](../data/articles.json) defines the approved wording. Among FAQs only RET-1, CARE-1, TRACK-1 and GIFT-1 are eligible. PAY-1 is for staff. The policy checks the entire normalized question against the approved version. A partial match or extra request cannot authorize an answer.
+The [article catalog](../data/articles.json) defines the approved wording. All fourteen public questions support complete normalized matches. CARE-1, TRACK-1 and GIFT-1 require them. PAY-1 stays with staff. Semantic candidates for RET-1, WINDOW, FINAL, INSPECT, AMOUNT, SPLIT, REGION, WARRANTY, WELCOME, SCOPE and THANKS require a whole-message similarity of at least 0.87 and a lead of 0.05. Reject numeric detail and unresolved mixed requests on this path. A separate greeting can precede the request. Keep the full approved answer, retrieval check, current digest and AUTO_REPLY requirement.
+
+General rules can explain windows by membership at purchase, label fees, inspections and partial refund calculations. An individual deadline requires a scoped read. Staff handle overrides, final-sale exceptions and failed settlements. Each split delivery starts its own window. Cross-border label use requires a carrier and location review. Staff check warranty terms and proof of purchase. A report cannot authorize a replacement or refund. A waived fee does not authorize a return. A request for a recap uses the same semantic threshold and the [session rules](../SPEC.md#11-conversation-continuity-and-feedback).
 
 ## How routing works
 
 For noncanonical requests the local [classifier](../app/agent/intent.py) embeds the message after isolating structured order references and compares it to [labeled sentences](../data/intent_examples.json) using the cached BGE encoder. It takes the highest cosine similarity in each category. No support-topic keyword patterns are evaluated. [Credential redaction](../app/privacy.py) still uses patterns before storage. A redacted input is escalated.
 
-The current experimental cutoffs are 0.74 for urgent, 0.75 for payments and 0.78 for a clarification with a minimum 0.05 lead over the runner-up. Store reads require 0.79 and a 0.02 lead. A category must rank first. These are heuristic similarities, not probabilities. An uncertain message up to 400 characters may attempt public manual search. Unaccepted results and missing classifiers lead to review. Additional clause checks can flag a second urgent request in a product question. Mixed-language and unpunctuated inputs can still be misclassified. The trace records the disposition and similarity without storing the example text. A new urgent signal can override ordinary staff review. Exact FAQ approval remains subject to staff ownership and VIP rules.
+The current experimental cutoffs are 0.74 for urgent, 0.75 for payments and 0.78 for a clarification with a minimum 0.05 lead over the runner-up. Store reads require 0.79 and a 0.02 lead. History, latest and alternate order requests require 0.86 with a 0.04 lead, no numeric detail and a single request. A category must rank first. These are heuristic similarities, not probabilities. An uncertain message up to 400 characters may attempt public manual search. Unaccepted results and missing classifiers lead to review. Whole-message and clause checks put urgent concerns first. Recognized staff actions, payments or instructions to override the evidence prevent an automatic manual answer. The override class requires a top similarity of at least 0.68. Mixed-language and unpunctuated inputs can still be misclassified. The trace records the disposition and similarity without storing the example text. A new urgent signal can override ordinary staff review. Exact FAQ approval remains subject to staff ownership and VIP rules.
 
 Only approved FAQ candidates and accepted public manual sections can reach a drafting provider. A failed provider or an incorrect citation cannot broaden automatic publication. NLI is a candidate for future comparison. See [model choices](choices.md).
 
@@ -35,6 +37,14 @@ Only approved FAQ candidates and accepted public manual sections can reach a dra
 
 Preserve triage precedence. With AUTO_REPLY enabled, the delivery workflow may ask for a missing order number, item or symptom and quote scoped shipping status. Treat damage and nonreceipt as customer reports. Keep policy previews internal. Hold unresolved, conflicting and action-requiring cases for staff. Never treat a short item answer or an affirmative as authorization to create a return, replacement or refund. A held turn must receive a durable ticket link before the UI acknowledges the handoff. Staff release closes the case only when no turns remain pending.
 
-### Combined investigations under v5
+### Combined investigations under v8
 
 A complete set of recognized read-only clauses may use one combined response, including multiple identified orders. Run the whole-message and clause checks first. A single urgent clause escalates. An action, payment or uncertain extra request cannot be resolved by sending the answer to the safe part alone. Staff review mixed store and manual requests. A failed refund can trigger additional reads to prepare the ticket, never an automatic retry. Keep the six-read budget and revalidate all results at commit. Only current, scoped evidence may be sent. The store action classifier uses the same similarity and margin thresholds as reads, with authority limited to gathering evidence for review.
+
+### Returning customers and browser calls
+
+Use the account from authentication for every lookup. Offer recent order identifiers and item names only to the owner. Resolve an item or an earlier reference only when unique. Prefer the active conversation. [Continuity rules](../SPEC.md#11-conversation-continuity-and-feedback) allow earlier verified context without requiring a recap. Recheck selections, referenced outcomes and store records at publication. A rating dispute invalidates the reference.
+
+Keep the same decision process for chat and final speech transcripts. Never submit a preview as a separate turn. A failed final recognition cannot fall back to an earlier caption. The only material eligible for shared audio warmup is already published, hash-approved public FAQ text. Synthesize only published text for the requesting owner. A new utterance interrupts playback. End the call on a staff handoff.
+
+Two or three distinct high-confidence return policy questions may receive one answer if all clauses have retrieved approved evidence. Preserve the order and complete wording, include every source in verification and hold the whole response on a missing or changed version. A mixed action request must still go to staff.

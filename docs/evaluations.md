@@ -18,7 +18,7 @@ Run `HF_HUB_OFFLINE=1 .venv/bin/python -m evals.benchmark` after setup. Review t
 
 ## FAQ retrieval baseline
 
-Local BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a. Encode title and answer together without a prefix. Prefix each query with `Represent this sentence for searching relevant passages: ` including the final space. Normalize 384-dimensional vectors. Rank by dot product, equivalent to cosine similarity here. Take the top three. The offline benchmark scores all queries including review cases to evaluate retrieval independently. Production should route sensitive inputs before retrieval.
+Local BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a. For v8 encode the canonical question, title and answer together without a prefix. Prefix each query with `Represent this sentence for searching relevant passages: ` including the final space. Normalize 384-dimensional vectors. Rank by dot product, equivalent to cosine similarity here. Take the top three. The offline benchmark scores all queries including review cases to evaluate retrieval independently. Production should route sensitive inputs before retrieval.
 
 For larger articles split by policy section, keeping exclusions with their rule. Persist article ID, audience, content version and encoder revision in PostgreSQL with pgvector. Reindex on encoder changes. The configured drafting provider is independent of the embedding model.
 
@@ -33,7 +33,7 @@ Complete [local setup](setup.md) first, including the BGE download. Both modes r
 .venv/bin/python -m evals.run test --embeddings
 ```
 
-## Baseline scorecard
+## Original baseline scorecard
 
 | Split | Correct routes | Article ranked first | Send | Clarify | Review | Escalate |
 |---|---:|---:|---:|---:|---:|---:|
@@ -56,7 +56,13 @@ HF_HUB_OFFLINE=1 LLM_PROVIDER=offline .venv/bin/python -m unittest
 HF_HUB_OFFLINE=1 LLM_PROVIDER=offline .venv/bin/python -m evals.ci
 ~~~
 
-The gates replay 32 routing cases and [both owner decisions](review.md). Minimum Recall@5 counts are 54/54 on templated test positives, 22/24 on challenges and 12/12 on the audit. Unexpected publication or stale reviewed evidence fails the run. Always inspect send counts alongside these checks. A conservative system can meet the retrieval thresholds while referring most cases to staff.
+The gates replay 32 routing cases and [both owner decisions](review.md). Minimum Recall@5 counts are 54/54 on templated test positives, 22/24 on challenges, 12/12 on the audit and all 36 positives across the three new manual groups. Unexpected publication, stale reviewed evidence or fewer than eight correct templated manual releases fails the run. Always inspect send counts alongside these checks. A conservative system can meet the retrieval thresholds while referring most cases to staff.
+
+## Local manual acceptance
+
+Run `.venv/bin/python -m evals.manual_quality` with the [verified model](setup.md). Use `--split manual_holdout` to inspect one group. The full run also replays [chat and call transcripts](../evals/manual_dialogue.jsonl) through the worker in temporary SQLite stores. It checks the public reply and handoff, ticket continuity and unchanged store records. Microphone and speaker timing are separate.
+
+Require zero incorrect releases, at least 90% of answerable templated questions and 80% of each independent group. Compare the selected source, version, full evidence, approved wording and required facts. A missing answer lowers coverage. A wrong publication fails the run. The lightweight CI job separately tests retrieval and the conservative path with the local selector disabled. Keep synthetic regression results separate from [owner review](review.md). A new independent set is needed after tuning against failures. See the [measurement history](benchmark.md).
 
 ## Optional hosted measurement
 
@@ -76,3 +82,77 @@ Run `.venv/bin/python -m unittest tests.test_investigation tests.test_tickets` w
 ### Planner and tool selection
 
 Run `.venv/bin/python -m unittest tests.test_planner tests.test_planner_safety tests.test_tickets` with the approved local encoder. Check which sources were used and which items are absent as well as the final reply. Cases cover combined reads, item and order switches, manual interruptions, delegated actions, payment and urgent priority, failed refunds, context expiry boundaries in the memory suite, unauthorized access and stale evidence. The manual benchmark measures a separate retrieval task. Its score cannot estimate the percentage of real customer conversations resolved by the planner.
+
+## Conversation quality
+
+Run `.venv/bin/python -m evals.journeys` or the full offline gates. [Round one](../evals/journeys.jsonl) and [round two](../evals/second_round.jsonl) use independently authored synthetic goals, required facts, forbidden claims and expected handoffs. The [grader](../evals/journeys.py) uses temporary SQLite, the submission and history handlers, a real worker, a fixed commerce date and synthetic final transcripts. Each case receives its own seeded database. It checks ticket continuity and snapshots the store before and after the run. The approach draws on [τ-bench](https://arxiv.org/abs/2406.12045) for outcome checks and [Shopify return rules](https://help.shopify.com/en/manual/fulfillment/managing-orders/returns/return-rules) for exception scenarios. Fictional RET-v1 controls the answers.
+
+The first 14 journeys scored 11/14 before changes. The initial independent follow-up scored 7/8. A fresh membership comparison also went to staff. Both misses are now regressions. Those 23 journeys cover 51 turns. Six more [continuation cases](../evals/continuation.jsonl) cover switching channels and sessions, selecting the latest or alternate order, return deadlines across year-end, combined policy evidence and a priority override. Together the 29 cases cover 66 turns with 41 expected answers, 16 reviews and 9 escalations. The cases are exposed to development. Substring checks can miss misleading language, and synthetic transcripts skip recognition errors. Collect fresh human-adjudicated questions before estimating real resolution rates.
+
+Run `.venv/bin/python -m unittest tests.test_routing_rules` for an AST check against common keyword-routing shortcuts in the classifier, policy and planner. It supplements behavioral tests and code review. It cannot prove semantic correctness or detect every alias.
+
+### Local voice and latency
+
+Run the following with the [prepared models](setup.md), Node dependencies, eSpeak NG and FFmpeg. The final command also uses Playwright with installed Chrome and an ephemeral loopback port.
+
+```sh
+node --test tests/*.mjs
+.venv/bin/python -m evals.spoken
+VOICE_BACKEND=onnx SILERO_ONNX_MODEL=models/silero_vad.onnx AUTO_REPLY=true LLM_PROVIDER=offline .venv/bin/python -m evals.voice
+.venv/bin/python -m evals.speech_latency
+.venv/bin/python -m evals.browser_call
+.venv/bin/python -m evals.browser_call --manual --runs 3
+```
+
+The worklet checks cover silence, brief interruptions, pauses, cancellation and overrun. The English suite exercises nine synthetic utterances through Whisper, store tools and customer history. The six-clip multilingual check is separate. It currently exits with a failure because a Hindi refund request escalates. Keep the raw recognition and routing scores separate.
+
+The browser test requires Playwright for Python, Chrome, espeak-ng, FFmpeg and the local ONNX speech setup. The optional manual case also requires the verified local model. The browser test measures from the simulated clip ending to Web Audio scheduling the first sentence. Text timing covers submit to rendered greeting. Inference timing alone excludes browser capture, silence detection, queueing, authorization, delivery and audio scheduling. Run on an idle machine and report cache state. Test real speakers, background noise, echo and accents using the browser microphone.
+
+On 28 December 2026 the typed greeting took 98 ms. A spoken “Can I return it?” after a typed jacket lookup took 1703 ms to start speaking. Interrupting with a public tracking question took 1955 ms for the new answer, then 755 ms for the cached repeat. Interrupting again with a duplicate charge produced a restricted ticket and stopped the microphone. Permission denial left text chat usable. Individual samples cannot establish a percentile or a comparison with another service.
+
+On 29 December 2026 Chrome with a synthetic microphone, Whisper, Kokoro and the local manual model measured 253 ms for the greeting, 1553 ms for the jacket follow-up, 1918 ms for interrupted tracking and 757 ms on repeat. After a typed rain-cover question, a spoken hydration bladder question took 3545 ms from the end of speech to first playback. The displayed reply identified PK-101 and the 1 L reservoir without repeating the cover choice. The manual branch adds noticeable latency. These are single observations with the models warmed before login.
+
+## Measuring time to first audio
+
+Use [the native setup](setup.md#apple-silicon-acceleration-for-the-onnx-profile) for the M4 profile. The portable recognizer still works without compiling the helper. Set `HF_HOME="$PWD/.local/hf"` when using the prepared cache. Run these separately, with the machine otherwise idle.
+
+```sh
+export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 LLM_PROVIDER=offline
+VOICE_ASR=metal .venv/bin/python -m evals.spoken
+VOICE_ASR=metal .venv/bin/python -m evals.speech_latency
+VOICE_ASR=onnx VOICE_PRELOAD=false .venv/bin/python -m evals.browser_call --manual --runs 3
+VOICE_ASR=metal VOICE_PRELOAD=true .venv/bin/python -m evals.browser_call --manual --runs 3
+```
+
+The controls switch recognizer and FAQ warmup. Both profiles support reusing one opening in the active call. The [browser harness](../evals/browser_call.py) starts local services with synthetic accounts in a temporary database. Each trial uses a fresh browser context. It types an order question, switches to voice, interrupts, requests tracking twice, reports a duplicate charge and checks microphone shutdown. The manual option also tests a typed pack question followed by a spoken hydration question. A new thread asks about a jacket from scratch to time personal synthesis without an opening to reuse.
+
+The [timer](../evals/call_timing.py) reports nearest-rank p50 and p95 in milliseconds. With three trials p95 is the largest observation. The primary measurement starts at the end of the synthetic WAV and ends when the first decoded buffer is scheduled. WAVs contain trailing silence. A second measurement starts at the last 8 ms frame over an RMS threshold of 0.009. This approximates the perceived pause. It cannot measure sound leaving a physical speaker. Speech recognition overlaps the endpoint wait. The queue and graph run between submission and the playback request, and the selector runs inside the graph. Do not sum nested measurements.
+
+A reused opening is a complete authorized part of the current reply, for example the order reference. Time to first audio excludes the time to speak that reference and the time until the caller hears the detailed answer. An interim caption never goes to the agent. The recording limit remains 29 seconds. Growing snapshots trade extra local requests for live captions and earlier final recognition.
+
+### Local model selection
+
+A quantized Kokoro Q8 trial took 1729 ms at the median for an uncached tracking answer. The default remains FP32. The experimental Core ML speech synthesis process failed during initialization. The M4 deployment uses Metal for English recognition only.
+
+For the manual selector, the 1.7B Q4_K_M trial with thinking disabled reached 53/54 on standard questions at a 718 ms graph median for model calls. It released accessory instructions when asked for pole weight and then failed to complete the audit. A 4B experiment omitting the explicit answerability field reduced the standard median to 1287 ms but answered only 46/54 standard questions, 19/24 challenges and 8/12 audit questions. Both configurations failed acceptance. Keep the complete local 4B decision. The older hosted smoke test above used a different drafting task and cannot predict latency or accuracy for this selector.
+
+### Reuse and load sensitivity
+
+In the initial three-trial run with a fresh-order control, two of three order follow-ups reused the authorized opening. The remaining follow-up took 828 ms, including 538 ms fetching new audio. The median fresh order took 808 ms, including 524 ms for that first audio request. These cases show why an opening hit and a new synthesis need separate measurements. A brief prefetch retry now handles a busy speaker. It cannot guarantee a hit.
+
+Avoid comparing idle measurements to results from a machine simultaneously grading models. In one stress run concurrent model inference pushed the slowest manual response to 6355 ms. Measure queue depth and GPU contention under representative load before setting a service target.
+
+### Final M4 browser trials · 29 December 2026
+
+Three warmed Chrome trials on the prepared Mac used the local Metal recognizer, public opening preload and FP32 Kokoro. The first two timing columns use the end of the synthetic clip. The third includes the final 304 ms of quiet in these samples. The p95 estimate is the maximum of just three observations.
+
+| Scenario | Median ms | p95 ms | Median from last loud frame ms | Opening reused in browser |
+|---|---:|---:|---:|---:|
+| Chat greeting to render | 107 | 335 | — | — |
+| Spoken return after chat order lookup | 334 | 381 | 638 | 3/3 |
+| First tracking request, public opening preloaded | 366 | 428 | 670 | 0/3 |
+| Repeat tracking | 357 | 368 | 661 | 3/3 |
+| Manual follow-up | 2729 | 2729 | 3033 | 3/3 |
+| Fresh spoken order lookup | 1189 | 2516 | 1493 | 0/3 |
+
+The order and manual follow-ups started with the verified order reference and product heading respectively. Reuse counts refer only to the browser buffer. Tracking also benefits from approved public audio prepared by the server. The manual selector alone took a median 2283 ms. Fresh orders spent a median 813 ms on the first playback request, with one request taking 2044 ms. The earlier three-trial batch measured 2035 ms for manuals and 808 ms for fresh orders. The host varied across runs. The observations do not establish a guaranteed latency bound or a causal estimate for the retry alone. The 1.5 second manual and 700 ms fresh-order goals remain open.

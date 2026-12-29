@@ -12,7 +12,7 @@ REFERENCE = re.compile(r"\bTH[- ]?(\d{4})\b", re.I)
 LOOKUPS = {"order_status", "refund_status", "return_check"}
 
 
-ReadIntent = Literal["order_status", "refund_status", "return_check"]
+ReadIntent = Literal["order_status", "refund_status", "return_check", "order_history"]
 
 
 class Lookup(Contract):
@@ -48,15 +48,21 @@ def item_aliases(rows):
     return aliases, pattern
 
 
+def order_intro(key):
+    return f"Order {key}. "
+
+
 def render(row, intent):
     item = row["item"]
     if intent == "order_status":
         tracking = f' Tracking number {row["tracking"]}.' if row["tracking"] else ""
         when = f' on {row["delivered"]}' if row["delivered"] else ""
+        plural = item.endswith("s")
+        verb = "are" if plural else "is"
         status = {
-            "Delivered": "was delivered",
-            "In transit": "is on the way",
-            "Processing": "is being prepared",
+            "Delivered": "were delivered" if plural else "was delivered",
+            "In transit": f"{verb} on the way",
+            "Processing": f"{verb} being prepared",
         }.get(row["status"], row["status"])
         return f"Your {item} {status}{when}.{tracking}"
     if intent == "refund_status":
@@ -80,12 +86,43 @@ def render(row, intent):
     if store.today() > limit:
         return f"The return window for {item} closed on {limit}. You can ask for a review."
     return (
-        f"You have until {limit} to request a return for {item} if it’s unused with tags "
-        "and in original condition. In My orders, choose the item to check the fee before confirming."
+        f"The {item} must be unused with tags and in original condition. "
+        f"You have until {limit} to request a return. "
+        "In My orders, choose the item to check the fee before confirming."
+    )
+
+
+def history(db, customer_id):
+    rows = store.lines(db, customer_id)
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["order_id"], []).append(row["item"])
+    recent = list(groups)[:3]
+    entries = [f"{key} includes {', '.join(groups[key])}." for key in recent]
+    answer = "I couldn't find any orders on your account."
+    if entries:
+        answer = (
+            "Here are your recent orders. " + " ".join(entries) + " Which item would you like to check?"
+        )
+        if len(answer) > 1800:
+            answer = "Which order should I check? The full list is in My orders."
+    return Lookup(
+        customer_id=customer_id,
+        intent="order_history",
+        order_id=None,
+        membership_at_purchase=None,
+        policy_version=None,
+        policy_wording=None,
+        records=[r["id"] for r in rows if r["order_id"] in recent],
+        snapshot=version(rows),
+        answer=answer,
+        failed_refund=False,
     )
 
 
 def lookup(db, customer_id, question, intent, line_id=None, focus=""):
+    if intent == "order_history":
+        return history(db, customer_id)
     ids = references(question)
     rows = store.lines(db, customer_id, line_id=line_id, order_id=ids[0] if len(ids) == 1 else None)
     if rows and focus and not line_id:
@@ -95,12 +132,18 @@ def lookup(db, customer_id, question, intent, line_id=None, focus=""):
             rows = [r for r in rows if r["item"] in mentioned]
     keys = sorted({r["order_id"] for r in rows})
     if len(ids) > 1 or len(keys) > 1 or re.search(r"\d", question_only(question)):
-        answer = "Which order should I check? Please include one order number from My orders in your question."
+        # Offer only scoped choices, without exposing shipping or payment details.
+        choices = list(dict.fromkeys(row["item"] for row in rows))
+        answer = "Which order should I check?"
+        if 1 < len(choices) <= 5:
+            answer += " You can say the item name or order number. I see " + ", ".join(choices) + "."
+        else:
+            answer += " Please give the order number from My orders."
         rows = []
     elif not keys:
         answer = "I couldn’t match that to your account. Could you check the order number in My orders?"
     else:
-        answer = f"Here’s what I found for {keys[0]}. " + " ".join(render(row, intent) for row in rows)
+        answer = order_intro(keys[0]) + " ".join(render(row, intent) for row in rows)
     wording = policy.policy_text(rows[0]) if rows and intent == "return_check" else None
     return Lookup(
         customer_id=customer_id,

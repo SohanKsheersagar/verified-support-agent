@@ -105,6 +105,7 @@ if __name__ == "__main__":
         AUTO_REPLY="true",
         AUTO_MANUALS="true",
         MANUAL_READER="true",
+        MANUAL_REASONER="off",
         USE_PGVECTOR="false",
         MANUAL_PGVECTOR="false",
         SUPPORT_OTEL="false",

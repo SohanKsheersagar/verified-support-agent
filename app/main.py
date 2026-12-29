@@ -1,3 +1,4 @@
+import asyncio
 import os
 import time
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api import identity, admin, auth, threads, voice, commerce
-from app.knowledge.catalog import catalog, approved, version
+from app.knowledge.catalog import approved_block, catalog, public_articles
 from app.settings import ROOT
 from app.storage.db import initialize, transaction
 
@@ -19,7 +20,14 @@ async def lifespan(app):
     if identity.external():
         identity.issuer()
     initialize()
-    yield
+    from app.speech.voice import shutdown, warmup
+
+    task = asyncio.create_task(asyncio.to_thread(warmup))
+    try:
+        yield
+    finally:
+        await task
+        await asyncio.to_thread(shutdown)
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -79,8 +87,8 @@ def article(key: str, user=Depends(auth.current)):
         if not entry:
             raise HTTPException(404, "Source unavailable")
         return entry["title"] + "\n\n" + entry["answer"]
-    item = catalog().get(key)
-    if not item or approved().get(key) != version(item):
+    item = approved_block(key, public_articles(catalog()))
+    if not item:
         raise HTTPException(404, "Source unavailable")
     return item["title"] + "\n\n" + item["answer"]
 

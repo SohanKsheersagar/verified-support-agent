@@ -1,107 +1,140 @@
-const mic = document.getElementById('mic');
-const stopAudio = document.getElementById('stopAudio');
-const language = document.getElementById('voiceLanguage');
-language.addEventListener('change', () => {
-  stop();
-  document.getElementById('languageWarning').hidden = language.value !== 'hi';
-});
-const status = document.getElementById('voiceStatus');
-const message = document.getElementById('message');
-let recorder, sound, timeout, pending, generation = 0;
-const label = mic.textContent;
-function reset() {
-  clearTimeout(timeout);
-  mic.textContent = label;
-  mic.setAttribute('aria-pressed', 'false');
-  recorder?.stream.getTracks().forEach(track => track.stop());
-  recorder = null;
-}
-function stop() {
-  generation++;
-  pending?.abort();
-  if (recorder?.state === 'recording') recorder.stop();
-  reset();
-  if (sound) {
-    sound.pause();
-    URL.revokeObjectURL(sound.src);
-    sound = null;
+import { Recognition } from './recognition.js';
+import { find } from './common.js';
+import { prepareOpening, speak } from './playback.js';
+
+const call = find('call');
+const language = find('voiceLanguage');
+const status = find('voiceStatus');
+let current;
+
+function end(text = '') {
+  const session = current;
+  current = undefined;
+  if (session) {
+    session.prefetch?.abort();
+    session.recognition?.cancel();
+    session.playback?.abort();
+    session.stream?.getTracks().forEach(track => track.stop());
+    session.context.close();
+    window.dispatchEvent(new Event('support:hangup'));
   }
-  status.textContent = '';
-  mic.disabled = false;
+  call.setAttribute('aria-pressed', 'false');
+  call.textContent = 'Start call';
+  status.textContent = text;
 }
-window.addEventListener('support:stop', stop);
-window.addEventListener('pagehide', stop);
-stopAudio.addEventListener('click', stop);
-async function post(path, body) {
-  pending = new AbortController();
-  const res = await fetch(path, {method:'POST', body, signal:pending.signal,
-    headers:{'X-Support':'1', 'Content-Type':'application/octet-stream'}});
-  if (!res.ok) throw new Error((await res.json()).detail);
-  return res;
+
+function listen(session, text = 'Listening…') {
+  if (current !== session) return;
+  session.node?.port.postMessage('listen');
+  status.textContent = text;
 }
-async function transcribe(blob, token) {
-  if (token !== generation) return;
-  reset();
-  mic.disabled = true;
-  status.textContent = 'Transcribing locally…';
-  const original = message.value;
-  try {
-    const context = new OfflineAudioContext(1, 1, 16000);
-    const audio = await context.decodeAudioData(await blob.arrayBuffer());
-    const input = audio.getChannelData(0);
-    const pcm = Int16Array.from(input, v => Math.max(-1, Math.min(1, v))*32767);
-    if (token !== generation) return;
-    const {text} = await (await post('/voice/transcribe?language='+language.value, pcm)).json();
-    if (token !== generation) return;
-    if (message.value !== original) throw new Error('Your typed message was kept. Please record again.');
-    message.value = [original,text].filter(Boolean).join(' ');
-    message.dataset.transcript = message.value;
-    message.dispatchEvent(new Event('input', {bubbles:true}));
-    message.focus();
-    status.textContent = 'Check the transcript, then send.';
-  } catch (error) {
-    if (token === generation) status.textContent = error.message || 'Please type your question.';
-  } finally {
-    if (token === generation) mic.disabled = false;
+
+async function transcribe(samples, signal) {
+  const res = await fetch('/voice/transcribe?language=' + language.value, {
+    method: 'POST', body: samples, signal,
+    headers: {'X-Support':'1', 'Content-Type':'application/octet-stream'},
+  });
+  if (res.status === 422) return '';
+  if (!res.ok) throw new Error();
+  return (await res.json()).text;
+}
+
+async function finalize(session) {
+  const recognition = session.recognition;
+  status.textContent = 'Transcribing…';
+  const text = await recognition.finish();
+  if (current !== session || recognition !== session.recognition) return;
+  session.recognition = undefined;
+  if (text === null) return end('Could not transcribe. Chat is available.');
+  if (!text) return listen(session, 'Please say that again. Listening…');
+  status.textContent = 'Checking…';
+  window.dispatchEvent(new CustomEvent('support:utterance', {detail: {text}}));
+}
+
+function handleAudio(session, data) {
+  if (current !== session || session.waiting) return;
+  if (data === 'limit') return end('Long utterance discarded. Please call again with a shorter question.');
+  if (data === 'quiet') return listen(session);
+  if (data === 'speech') {
+    session.playback?.abort();
+    status.textContent = 'Hearing you…';
+    return;
   }
+  if (data === 'final') return finalize(session);
+  session.recognition ??= new Recognition(transcribe, text => {
+    if (session === current && !session.waiting) status.textContent = 'Hearing you… ' + text.slice(-90);
+  });
+  session.recognition.push(data);
 }
-mic.addEventListener('click', async () => {
-  if (recorder?.state === 'recording') return recorder.stop();
-  stop();
-  const token = generation;
-  mic.disabled = true;
-  let stream;
+
+async function start() {
+  if (find('send').disabled) {
+    status.textContent = 'Wait for the current answer before starting a call.';
+    return;
+  }
+  const context = new AudioContext({sampleRate: 16000});
+  const session = {context, opening:{}, prefetch:new AbortController()};
+  current = session;
+  call.setAttribute('aria-pressed', 'true');
+  call.textContent = 'End call';
+  status.textContent = 'Connecting…';
   try {
-    stream = await navigator.mediaDevices.getUserMedia({audio:true});
-    if (token !== generation) return stream.getTracks().forEach(track => track.stop());
-    recorder = new MediaRecorder(stream);
-    const parts = [];
-    recorder.ondataavailable = e => parts.push(e.data);
-    recorder.onstop = () => transcribe(new Blob(parts), token);
-    recorder.start();
-    mic.textContent = 'Finish';
-    mic.setAttribute('aria-pressed', 'true');
-    status.textContent = 'Listening… Tap Finish when done.';
-    timeout = setTimeout(() => recorder?.stop(), 29000);
+    await context.resume();
+    await context.audioWorklet.addModule('/endpoint.js');
+    if (current !== session) return;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true},
+    });
+    if (current !== session) return stream.getTracks().forEach(track => track.stop());
+    session.stream = stream;
+    const node = new AudioWorkletNode(context, 'endpoint');
+    session.node = node;
+    node.port.onmessage = ({data}) => handleAudio(session, data);
+    node.onprocessorerror = () => { if (current === session) end('Microphone processing failed.'); };
+    stream.getAudioTracks()[0].onended = () => { if (current === session) end('Microphone disconnected.'); };
+    context.createMediaStreamSource(stream).connect(node).connect(context.destination);
+    listen(session);
+    const previous = find('timeline').lastElementChild?.dataset.opening;
+    prepareOpening(context, previous, session.prefetch.signal, session.opening).catch(() => {});
   } catch {
-    stream?.getTracks().forEach(track => track.stop());
-    if (token === generation) status.textContent = 'Microphone unavailable. Type your question instead.';
-  } finally {
-    if (token === generation) mic.disabled = false;
+    if (current === session) end('Microphone unavailable. Please use chat.');
   }
+}
+
+call.onclick = () => current ? end() : start().catch(() => end('Audio unavailable.'));
+language.onchange = () => {
+  end();
+  find('languageWarning').hidden = language.value !== 'hi';
+};
+window.addEventListener('support:stop', () => end());
+window.addEventListener('pagehide', () => end());
+document.addEventListener('visibilitychange', () => { if (document.hidden) end(); });
+window.addEventListener('support:sent', () => {
+  if (!current) return;
+  current.waiting = true;
+  current.recognition?.cancel();
+  current.recognition = undefined;
+  current.playback?.abort();
+  current.node?.port.postMessage('pause');
+  status.textContent = 'Checking…';
 });
-window.addEventListener('support:reply', async event => {
-  if (recorder || mic.disabled) return;
-  stop();
-  const token = generation;
+window.addEventListener('support:reply', async ({detail}) => {
+  const session = current;
+  if (!session) return;
+  session.waiting = false;
+  session.prefetch.abort();
+  const controller = new AbortController();
+  session.playback = controller;
   try {
-    const blob = await (await post('/voice/play/'+event.detail.id)).blob();
-    if (token !== generation) return;
-    sound = new Audio(URL.createObjectURL(blob));
-    sound.onended = () => { if (token === generation) stop(); };
-    await sound.play();
-    if (token === generation) status.textContent = 'Speaking…';
+    await speak(session.context, detail.id, controller.signal, () => {
+      status.textContent = 'Speaking… You can interrupt.';
+      session.node?.port.postMessage('playback');
+    }, session.opening);
+    if (!controller.signal.aborted) listen(session);
   } catch {
-    if (token === generation) status.textContent = 'Playback unavailable. Read your reply in chat.';
+    if (!controller.signal.aborted && current === session) {
+      controller.abort();
+      listen(session, 'Answer available in chat. Listening…');
+    }
   }
 });

@@ -52,4 +52,5 @@ jobs:
           TRAILHEAD_PASSWORD: configuration-check-only
         run: |
           for file in ui/*.js; do node --input-type=module --check < "$file"; done
+          node --test tests/*.mjs
           docker compose config --quiet

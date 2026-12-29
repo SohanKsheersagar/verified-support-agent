@@ -62,12 +62,15 @@ def _finish(turn, result):
             state, reason = owner, "Staff owns this thread"
         if state == "published":
             from app.knowledge.catalog import current
-
             from app.agent.memory import current as current_reference
 
             binding = result["trace"].get("memory")
             if binding and not current_reference(db, turn, binding):
                 valid = False
+            elif result["trace"].get("template") == "recap":
+                from app.agent.recap import summary
+
+                valid = not result.get("source") and result["reply"] == summary(db, turn)
             elif "investigation" in result["trace"]:
                 from app.agent.investigation import current as current_report
 
@@ -83,21 +86,16 @@ def _finish(turn, result):
                     db, dict(turn, question=binding["reference"]) if binding else turn, result
                 )
             elif result["trace"].get("retrieval") == "hybrid":
-                from app.knowledge.passages import article
+                from app.agent.manual import current as current_manual
 
-                item = article(result["source"])
-                valid = bool(
-                    item
-                    and item["version"] == result["trace"].get("version")
-                    and item["answer"] == result["reply"]
-                )
+                valid = current_manual(result["source"], result["trace"], result["reply"])
             else:
                 from app.agent.policy import CLARIFY
-                from app.knowledge.catalog import catalog
 
                 source = result["source"]
-                expected = catalog().get(source, {}).get("answer") if source else CLARIFY
-                valid = current(source, result["trace"]) and result["reply"] == expected
+                valid = current(source, result["trace"], result["reply"]) and (
+                    bool(source) or result["reply"] == CLARIFY
+                )
             if not result["reply"] or not valid:
                 result["trace"]["verified"] = False
                 state, reason = "review", "Publication evidence unavailable"
@@ -168,6 +166,7 @@ def process_one(engine=None):
 
 def serve():
     import psycopg
+    from app.storage.queue import wait_for_work
 
     stopping = False
 
@@ -180,12 +179,17 @@ def serve():
     while not stopping:
         try:
             if not process_one():
-                time.sleep(1)
+                wait_for_work()
         except (sqlite3.OperationalError, psycopg.OperationalError):
             logging.warning("Worker database unavailable. Retrying in five seconds.")
             time.sleep(5)
 
 
 if __name__ == "__main__":
+    import os
+    from app.agent.warmup import prepare
+
     initialize()
+    if os.getenv("SUPPORT_SHOWCASE") == "true":
+        prepare()
     serve()

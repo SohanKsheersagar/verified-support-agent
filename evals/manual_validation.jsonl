@@ -1,0 +1,20 @@
+{"question":"I got mud all over my PK-109. Should I take anything out of the back panel before I wipe the outside down, and what should I wipe it with?","expected":"PK-109#care","group":"care","facts":["Remove the frame sheet","damp cloth"]}
+{"question":"With my JK-122 zipped all the way up, how many centimetres is it around the chest?","expected":"JK-122#specs","group":"specs","facts":["106 cm around the chest","zipper closed"]}
+{"question":"The local shop has push-on baskets for my TP-117 poles. Will those work or is there a particular basket I should ask for?","expected":"TP-117#compatibility","group":"compatibility","facts":["Twist B4 threaded basket","Push-on baskets won't attach"]}
+{"question":"I still have the lid for my MG-115 but lost the gasket. Which gasket type goes with the matching splash lid?","expected":"MG-115#compatibility","group":"compatibility","facts":["Seal M92","gasket type G3"]}
+{"question":"There's dried mud on my BT-111 boots. How should I clean the uppers and what do I do with the footbeds?","expected":"BT-111#care","group":"care","facts":["Brush dry soil off the mesh upper","remove the footbed"]}
+{"question":"I thought my SK-105 socks were pure merino. What percentage is actually merino wool?","expected":"SK-105#specs","group":"specs","facts":["75% merino wool"]}
+{"question":"I'm packing some rigid gear in a DF-123. How long is the opening at the top of the bag?","expected":"DF-123#specs","group":"specs","facts":["main opening is 61 cm long"]}
+{"question":"I'm making a gear list for a night hike. How bright is HL-120 on its highest setting and how much does it weigh before I add batteries?","expected":"HL-120#specs","group":"specs","facts":["350 lumens on high","93 g without batteries"]}
+{"question":"One half of my backpack buckle broke. What do I measure for a replacement and is it okay to keep the half that still works?","expected":"GUIDE-BUCKLE#instructions","group":"guide","facts":["Measure flat webbing across its width","Replace both halves together","latch shapes differ"]}
+{"question":"My hiking pack keeps tugging me sideways. How should I arrange heavy stuff in the main compartment and split things between the side pockets?","expected":"GUIDE-PACKING#instructions","group":"guide","facts":["close to your back","centered between the shoulder straps","Balance the two side pockets"]}
+{"question":"I lost the frame sheet from my PK-109. What length and width should I cut a replacement to?","expected":null,"group":"unsupported","facts":[]}
+{"question":"Is the chest measurement on JK-122 taken across the outside of the jacket or along the inside lining?","expected":null,"group":"unsupported","facts":[]}
+{"question":"What thread pitch do I need to match the basket mount on my TP-117 poles?","expected":null,"group":"unsupported","facts":[]}
+{"question":"How thick is the rubber gasket in the splash lid for MG-115?","expected":null,"group":"unsupported","facts":[]}
+{"question":"Can I get the width of the BT-111 insole at its widest point in millimetres?","expected":null,"group":"unsupported","facts":[]}
+{"question":"The SK-105 socks got stretched out. What should the circumference of the cuff be when it's relaxed?","expected":null,"group":"unsupported","facts":[]}
+{"question":"How far apart are the two shoulder strap anchors on the DF-123?","expected":null,"group":"unsupported","facts":[]}
+{"question":"The box says HL-119 but the lamp says HL-120. How wide a replacement band should I order?","expected":null,"group":"conflict","facts":[]}
+{"question":"I've got a Pine tent and the footprint tag has rubbed off. Which footprint number should I order?","expected":null,"group":"ambiguous","facts":[]}
+{"question":"Which snap hood goes with FL-104, and could you also cancel my fleece order?","expected":null,"group":"mixed","facts":[]}

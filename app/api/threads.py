@@ -58,6 +58,7 @@ class Message(Contract):
     source: str
     human: bool
     ticket_id: str | None
+    rating: str | None
 
 
 @router.get("/threads/{thread_id}", response_model=list[Message])
@@ -68,7 +69,8 @@ def history(thread_id: str, user=Depends(customer)):
             """SELECT id,question,channel,state,created,
                          CASE WHEN state='published' THEN reply ELSE '' END AS reply,
                          CASE WHEN state='published' THEN source ELSE '' END AS source,
-                         reviewer IS NOT NULL AS human, m.ticket_id FROM turns t
+                         reviewer IS NOT NULL AS human, m.ticket_id,f.rating FROM turns t
+                         LEFT JOIN reply_feedback f ON f.turn_id=t.id
                          LEFT JOIN ticket_turns m ON m.turn_id=t.id WHERE thread_id=? ORDER BY created""",
             (thread_id,),
         )
@@ -101,3 +103,25 @@ def submit(thread_id: str, data: Turn, user=Depends(customer)):
             (key, thread_id, data.message_id, question, data.channel, time.time()),
         )
     return {"id": key, "state": "queued"}
+
+
+class Feedback(Contract):
+    rating: Literal["helpful", "incorrect", "incomplete"]
+
+
+@router.post("/threads/{thread_id}/turns/{turn_id}/feedback")
+def rate(thread_id: str, turn_id: str, data: Feedback, user=Depends(customer)):
+    with transaction(write=True) as db:
+        owned(db, thread_id, user, lock=True)
+        if not db.one(
+            "SELECT id FROM turns WHERE id=? AND thread_id=? AND state='published'",
+            (turn_id, thread_id),
+        ):
+            raise HTTPException(404, "Reply unavailable")
+        db.execute(
+            """INSERT INTO reply_feedback(turn_id,rating,updated) VALUES (?,?,?)
+               ON CONFLICT(turn_id) DO UPDATE SET rating=excluded.rating,updated=excluded.updated
+               WHERE reply_feedback.rating<>excluded.rating""",
+            (turn_id, data.rating, time.time()),
+        )
+    return {"rating": data.rating}

@@ -23,5 +23,55 @@
     "title": "Payment methods",
     "question": "Which payment methods do you accept?",
     "answer": "Checkout accepts cards and UPI. Available methods appear before you confirm payment."
+  },
+  "WINDOW": {
+    "title": "Store return policy and return windows",
+    "question": "What is the return policy for your store?",
+    "answer": "Use your membership at purchase. Count from delivery through day 30 for Standard, 45 for Plus or 60 for Summit, inclusive in UTC. Return items unused in original condition with tags. Staff review final-sale items, missing dates and late returns."
+  },
+  "FINAL": {
+    "title": "Final sale returns and condition exceptions",
+    "question": "Can final-sale items be returned?",
+    "answer": "Staff must review final-sale items, used items and exceptions. If an item arrived damaged, defective or incorrect, report the problem. The return label fee is waived for those reasons, but that alone does not approve the return."
+  },
+  "INSPECT": {
+    "title": "Return inspection and refund approval process",
+    "question": "What happens when my return arrives?",
+    "answer": "Staff check the condition at inspection before approving or declining a refund. Approval means settlement is pending. A failed refund needs staff investigation and is never retried automatically."
+  },
+  "AMOUNT": {
+    "title": "How return refund amounts are calculated",
+    "question": "How is a return refund calculated?",
+    "answer": "Multiply the unit price by the number of units being returned. Deduct a single $7.95 label fee per return request unless the item is damaged, defective or incorrect. Only the recorded units count toward a partial refund. Staff must approve the refund."
+  },
+  "WELCOME": {
+    "title": "Hello and welcome to Trailhead customer support",
+    "question": "Hello, how are you doing?",
+    "answer": "Hi! I’m here and ready to help. I’m the Trailhead Outfitters support assistant. What can I help you with today?"
+  },
+  "SCOPE": {
+    "title": "Who you are speaking to and the purpose of this support call",
+    "question": "What can you help me with on this call?",
+    "answer": "You’ve reached Trailhead Outfitters’ automated support assistant. I can help with gear, orders, returns and refund status. Our team handles payment problems and approvals. What would you like to check?"
+  },
+  "THANKS": {
+    "title": "Thanks for your help",
+    "question": "Thank you for your help!",
+    "answer": "You’re welcome! Is there anything else I can check for you at Trailhead?"
+  },
+  "SPLIT": {
+    "title": "Return windows on split deliveries",
+    "question": "When does the return window start for split shipments?",
+    "answer": "Use each item's own delivery date, even if the order arrived in separate parcels. A later parcel does not extend the deadline for an earlier one. If a delivery date is missing, ask our team to review that item."
+  },
+  "WARRANTY": {
+    "title": "Warranty questions and inspection",
+    "question": "How do I report a warranty issue?",
+    "answer": "Tell support which item failed and describe the fault. Staff check the product terms and proof of purchase before deciding coverage. Normal wear and accidental damage require individual review. Reporting a fault does not authorize a refund or replacement."
+  },
+  "REGION": {
+    "title": "Cross-border returns and local return labels",
+    "question": "Can I use a return label in another country?",
+    "answer": "Request a review before shipping from a different country. The team must check the drop-off location and carrier before confirming the label. The standard label fee does not establish international postage or customs costs."
   }
 }

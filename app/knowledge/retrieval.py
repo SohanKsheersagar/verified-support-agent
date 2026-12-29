@@ -26,20 +26,30 @@ def approved_vectors(documents, model, revision):
     return index
 
 
+def document(article):
+    return "\n".join(article[field] for field in ("question", "title", "answer"))
+
+
 def search(articles, questions):
     encoder = load_encoder()
     keys = list(articles)
-    documents = [a["title"] + "\n" + a["answer"] for a in articles.values()]
+    documents = [document(a) for a in articles.values()]
     index = approved_vectors(tuple(documents), MODEL, REVISION)
     queries = encoder.encode([PREFIX + q for q in questions], normalize_embeddings=True)
     return [[keys[i] for i in row.argsort()[::-1][:3]] for row in queries @ index.T]
 
 
-def retrieve(articles, question):
+def retrieve_many(articles, questions):
+    """Encode related clauses together while retaining separate ranked evidence."""
     if os.getenv("USE_PGVECTOR") == "true":
         from app.knowledge.index import nearest
 
-        return nearest(articles, question), "pgvector"
+        return [nearest(articles, question) for question in questions], "pgvector"
     if os.getenv("USE_EMBEDDINGS") == "true":
-        return search(articles, [question])[0], MODEL
-    return list(articles), "approved catalog"
+        return search(articles, questions), MODEL
+    return [list(articles) for _ in questions], "approved catalog"
+
+
+def retrieve(articles, question):
+    groups, method = retrieve_many(articles, [question])
+    return groups[0], method

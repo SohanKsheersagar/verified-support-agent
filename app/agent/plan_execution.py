@@ -3,8 +3,8 @@
 import os
 from time import perf_counter
 
-from app.agent.planner import Plan, Read, resume
-from app.commerce.lookup import Lookup, lookup, references
+from app.agent.planner import Plan, Read, resume, order_view
+from app.commerce.lookup import Lookup, lookup, order_intro, references
 from app.storage.db import transaction
 
 
@@ -20,7 +20,7 @@ def compose(records):
     groups = {}
     for record in records:
         key = record.order_id
-        intro = f"Here’s what I found for {key}. "
+        intro = order_intro(key)
         groups.setdefault(intro, []).append(record.answer.removeprefix(intro))
     return "\n\n".join(intro + " ".join(facts) for intro, facts in groups.items())
 
@@ -85,6 +85,8 @@ def store(s):
 def current(db, turn, result):
     trace = result["trace"]
     plan = Plan.model_validate(trace["plan"])
+    if plan.view and order_view(db, turn, plan.view) != plan:
+        return False
     if plan.parent and resume(db, turn) != plan:
         return False
     records = [read(db, turn, call) for call in plan.calls]

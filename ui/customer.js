@@ -1,8 +1,14 @@
+import { feedback } from './feedback.js';
 import { api, element, find, notice, row, stopVoice } from './common.js';
 
 const message = find('message');
 const timeline = find('timeline');
 const voiceTurns = new Set();
+let callRevision = 0;
+window.addEventListener('support:hangup', () => {
+  callRevision++;
+  voiceTurns.clear();
+});
 let thread;
 let threads = [];
 let active = false;
@@ -10,6 +16,7 @@ let sending = false;
 let request;
 let previous;
 let detailsRequest = 0;
+let retry;
 let session = 0;
 
 function renderThreads() {
@@ -33,8 +40,12 @@ async function refreshHistory() {
   const current = ++detailsRequest;
   const turns = await api('/threads/' + thread);
   if (!active || current !== detailsRequest) return;
-  find('send').disabled = sending || turns.some(({ state }) => state === 'queued' || state === 'running');
+  clearTimeout(retry);
+  const waiting = turns.some(({ state }) => state === 'queued' || state === 'running');
+  find('send').disabled = sending || waiting;
+  if (waiting) retry = setTimeout(() => refreshHistory().catch(report), 75);
   const snapshot = JSON.stringify(turns);
+  if (turns.some(t => ['review', 'escalate', 'failed'].includes(t.state) && voiceTurns.delete(t.id))) stopVoice();
   const publishedVoice = turns.filter(({ id, state }) => state === 'published' && voiceTurns.delete(id));
   if (previous === snapshot) {
     for (const { id } of publishedVoice) window.dispatchEvent(new CustomEvent('support:reply', { detail: { id } }));
@@ -49,12 +60,14 @@ async function refreshHistory() {
     content.append(bubble(turn.channel === 'voice' ? 'You · Voice' : 'You', turn.question, true));
     if (turn.state === 'published') {
       const reply = bubble(turn.human ? 'Support team · Human reply' : 'Trailhead support', turn.reply);
+      if (!turn.human && /[.!?]\s/.test(turn.reply)) reply.dataset.opening = turn.id;
       if (turn.source) {
         const source = element('a', 'Source · ' + turn.source);
         source.href = '/articles/' + encodeURIComponent(turn.source);
         reply.append(source);
       }
       if (turn.ticket_id) reply.append(element('p', 'Case ' + turn.ticket_id, 'muted'));
+      reply.append(feedback(turn, thread, refreshHistory, report));
       content.append(reply);
     } else {
       const status = {
@@ -78,7 +91,6 @@ async function open(id) {
   previous = undefined;
   request = undefined;
   message.value = '';
-  delete message.dataset.transcript;
   renderThreads();
   find('threadRef').textContent = id ? 'Reference ' + id : '';
   find('compose').hidden = !id;
@@ -103,6 +115,7 @@ export function enableCustomer(enabled) {
   active = enabled;
   session++;
   if (enabled) return;
+  clearTimeout(retry);
   thread = undefined;
   threads = [];
   request = undefined;
@@ -114,7 +127,6 @@ export function enableCustomer(enabled) {
   find('threadRef').textContent = '';
   find('compose').hidden = true;
   message.value = '';
-  delete message.dataset.transcript;
 }
 
 find('newThread').onclick = async (event) => {
@@ -140,14 +152,24 @@ find('newThread').onclick = async (event) => {
   }
 };
 
-find('compose').onsubmit = async (event) => {
+find('compose').onsubmit = event => {
   event.preventDefault();
-  const text = message.value.trim();
-  if (!active || !thread || !text || sending || message.disabled) return;
-  const channel = message.value === message.dataset.transcript ? 'voice' : 'text';
+  send(message.value.trim(), false);
+};
+
+window.addEventListener('support:utterance', ({detail}) => send(detail.text, true));
+
+async function send(text, spoken) {
+  if (!active || !thread || !text || sending || message.disabled) {
+    if (spoken) stopVoice();
+    return;
+  }
+  const revision = callRevision;
+  const calling = find('call').getAttribute('aria-pressed') === 'true';
+  const channel = spoken ? 'voice' : 'text';
   const destination = thread;
   voiceTurns.clear();
-  stopVoice();
+  window.dispatchEvent(new Event('support:sent'));
   if (request?.text !== text || request?.channel !== channel) {
     request = { message_id: crypto.randomUUID(), text, channel };
   }
@@ -157,13 +179,13 @@ find('compose').onsubmit = async (event) => {
   try {
     const result = await api('/threads/' + destination + '/turns', request);
     if (destination !== thread) return;
-    if (channel === 'voice') voiceTurns.add(result.id);
-    if (message.value.trim() === text) {
+    if (calling && revision === callRevision) voiceTurns.add(result.id);
+    if (!spoken && message.value.trim() === text) {
       message.value = '';
-      delete message.dataset.transcript;
     }
     request = undefined;
   } catch (error) {
+    if (calling) stopVoice();
     report(error);
   } finally {
     sending = false;
@@ -172,4 +194,4 @@ find('compose').onsubmit = async (event) => {
       refreshHistory().catch(report);
     }
   }
-};
+}

@@ -116,9 +116,7 @@ class Portal(unittest.TestCase):
         self.assertEqual(self.client.post(url, content=bytes(9000), headers=headers).status_code, 422)
         self.assertEqual(self.client.post(url, content=bytes(960002), headers=headers).status_code, 413)
         with patch.dict(os.environ, VOICE_BACKEND="cpp", WHISPER_CPP_MODEL="no-model.bin"):
-            self.assertEqual(
-                self.client.post(url, content=b"x" * 9000, headers=headers).status_code, 503
-            )
+            self.assertEqual(self.client.post(url, content=b"x" * 9000, headers=headers).status_code, 503)
         with patch("app.api.voice.transcribe", return_value="Help"):
             self.assertEqual(
                 self.client.post(url, content=b"x" * 9000, headers=headers).json(), {"text": "Help"}
@@ -173,3 +171,25 @@ class Portal(unittest.TestCase):
                 )
                 self.assertEqual(self.client.post(url + "/review", json=data).status_code, 200)
                 self.login("ada")
+
+    def test_feedback_is_owner_scoped_and_replaces_one_vote(self):
+        from app.worker import process_one
+
+        os.environ["AUTO_REPLY"] = "true"
+        turn = self.client.post(self.path + "/turns", json=self.body).json()["id"]
+        url = self.path + "/turns/" + turn + "/feedback"
+        data = {"rating": "incorrect"}
+        self.assertEqual(self.client.post(url, json=data).status_code, 404)
+        self.assertTrue(process_one())
+        self.assertEqual(self.client.post(url, json={"rating": "anything"}).status_code, 422)
+        for rating in ("helpful", "incorrect", "incorrect"):
+            response = self.client.post(url, json={"rating": rating})
+            self.assertEqual(response.json(), {"rating": rating})
+        self.assertEqual(self.client.get(self.path).json()[0]["rating"], "incorrect")
+        self.login("lin")
+        self.assertEqual(self.client.post(url, json=data).status_code, 404)
+        self.login("staff")
+        self.assertEqual(self.client.post(url, json=data).status_code, 403)
+        queue = self.client.get("/admin/queue").json()
+        self.assertEqual(queue["turns"][0]["rating"], "incorrect")
+        self.assertEqual(queue["feedback"], {"incorrect": 1})

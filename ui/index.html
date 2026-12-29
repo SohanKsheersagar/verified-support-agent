@@ -47,12 +47,12 @@
           <label for="message">Your message</label>
           <textarea id="message" placeholder="Ask about returns, gear care, or tracking…" required maxlength="2000" rows="3"></textarea>
           <label>Speech language<select id="voiceLanguage"><option value="en">English</option><option value="hi">Hindi / Hinglish (experimental)</option></select></label>
-          <p class="muted" id="languageWarning" hidden>Hindi and Hinglish recognition may miss urgent issues. Check every word. For duplicate charges or fraud, type the issue directly.</p>
+          <p class="muted" id="languageWarning" hidden>Hindi and Hinglish recognition may miss urgent issues. Use text for sensitive questions. For duplicate charges or fraud, type the issue directly.</p>
           <div class="actions">
-            <button type="button" id="mic">Use microphone</button>
-            <button type="button" id="stopAudio">Stop audio</button>
+            <button type="button" id="call" aria-pressed="false">Start call</button>
             <button class="primary" id="send">Send message</button>
           </div>
+          <p class="muted">Calls use your microphone and send spoken questions automatically in this chat. Pause for an answer or speak to interrupt. End call stops the microphone.</p>
           <span id="voiceStatus" role="status"></span>
         </form>
       </section>
@@ -64,7 +64,7 @@
       <div class="workspace">
         <aside>
           <h2>Queue</h2>
-          <label>Show<select id="filter"><option value="">All states</option><option value="escalate">Escalated</option><option value="review">In review</option><option value="queued">Queued</option><option value="running">Running</option><option value="published">Published</option></select></label>
+          <label>Show<select id="filter"><option value="">All states</option><option value="flagged">Negative feedback</option><option value="escalate">Escalated</option><option value="review">In review</option><option value="queued">Queued</option><option value="running">Running</option><option value="published">Published</option></select></label>
           <label>Channel<select id="channel"><option value="">All channels</option><option value="text">Text</option><option value="voice">Voice</option></select></label>
           <label>Received<select id="age"><option value="">Any time</option><option value="3600">Last hour</option><option value="86400">Last day</option></select></label>
           <label>Search<input id="query" type="search" placeholder="Thread, account or topic"></label>

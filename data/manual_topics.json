@@ -1,0 +1,218 @@
+{
+  "PK": {
+    "specs": [
+      "How much gear fits inside the backpack in liters?",
+      "What does the unloaded bag weigh?"
+    ],
+    "compatibility": [
+      "Which waterproof cover size fits this pack?",
+      "What capacity water bladder or hydration reservoir fits the internal pocket?"
+    ],
+    "care": [
+      "How should the shell be cleaned and the wet backpack hung to drain?"
+    ],
+    "unsupported": [
+      "How much weight can the loaded bag carry?",
+      "Does the sleeve maintain the temperature of the drink?"
+    ]
+  },
+  "JK": {
+    "specs": [
+      "How far around the chest does this coat measure with the zipper shut?",
+      "What is the chest circumference measurement?"
+    ],
+    "compatibility": [
+      "Which track and size must an inner jacket layer have to zip into the shell?"
+    ],
+    "care": [
+      "How should the jacket's zippers be prepared for washing and drying?"
+    ],
+    "unsupported": [
+      "What is the waterproof pressure rating?",
+      "What are the arm and body lengths?",
+      "How fine are the zipper teeth on the jacket?",
+      "What distance is it from the shoulder to the end of the sleeve?"
+    ]
+  },
+  "TP": {
+    "specs": [
+      "What are the dimensions of the poles when extended and when folded for travel?",
+      "How compact are these hiking poles when packed away?"
+    ],
+    "compatibility": [
+      "Will friction fit snow baskets work or do I need threaded ones?",
+      "Which basket type and tip diameter are compatible?"
+    ],
+    "care": [
+      "How should I dry and take apart the poles after a wet walk?"
+    ],
+    "unsupported": [
+      "How heavy are the poles?",
+      "Where can I order replacement locks?",
+      "What is the tubing diameter of the telescoping pole?"
+    ]
+  },
+  "FL": {
+    "specs": [
+      "What is the length of the fleece measured along the back?"
+    ],
+    "compatibility": [
+      "Can a detachable hood or a zipped shell be attached to the fleece?",
+      "What model of snap hood and what size match my pullover?"
+    ],
+    "care": [
+      "How should I launder and dry this fleece?",
+      "Can fabric conditioner or softener be used in the wash?",
+      "Should I reverse the garment before cleaning it?"
+    ],
+    "unsupported": [
+      "Which spin setting or washing temperature should I use?",
+      "Can this be dry cleaned?",
+      "How many snaps attach the hood to the fleece?",
+      "What is the spacing between the hood fasteners?"
+    ]
+  },
+  "MG": {
+    "specs": [
+      "How much liquid does the mug hold?",
+      "What is the diameter across the lip of the cup?"
+    ],
+    "compatibility": [
+      "Which replacement splash lid and rubber sealing ring fit this mug?",
+      "Will the lid leak if knocked over?",
+      "Can a full cup be carried on its side without spilling the drink?"
+    ],
+    "care": [
+      "How should I remove and rinse the lid seal?"
+    ],
+    "unsupported": [
+      "How many hours does it stay warm?",
+      "How tall is the mug?",
+      "Is a handle sold separately?",
+      "How heavy is the cup on its own?"
+    ]
+  },
+  "BT": {
+    "specs": [
+      "How long is the removable shoe insert from heel to toe?",
+      "What is the footbed length from toe to heel?"
+    ],
+    "compatibility": [
+      "How thick and long can the laces through these eyelets be?",
+      "What length of replacement boot lace should I purchase?"
+    ],
+    "care": [
+      "How should I remove dirt and dry my boots safely around heat?"
+    ],
+    "unsupported": [
+      "How wide is the footbed?",
+      "How is the outsole attached?",
+      "How high is the heel?",
+      "How deep is the cushioning under the foot?",
+      "What thickness is the insole material?",
+      "How much room is there across the foot at its widest point?"
+    ]
+  },
+  "SK": {
+    "specs": [
+      "What proportion of the fiber is merino wool?",
+      "Which EU foot sizes fit this pair?"
+    ],
+    "compatibility": [
+      "How high is the sock cuff compared to a boot collar?"
+    ],
+    "care": [
+      "How should these socks be washed and dried?"
+    ],
+    "unsupported": [
+      "Which fibers besides wool make up the rest of the yarn?",
+      "How much cotton does this contain?"
+    ]
+  },
+  "DF": {
+    "specs": [
+      "What volume fits inside this duffel?",
+      "How large is the main opening?"
+    ],
+    "compatibility": [
+      "Which replacement carrying strap kit and clips should I buy?"
+    ],
+    "care": [
+      "How do I remove stains from the fabric and dry the lining?"
+    ],
+    "unsupported": [
+      "How much load can the strap bear?",
+      "How long is the adjustable strap?",
+      "Which padlocks fit?"
+    ]
+  },
+  "HL": {
+    "specs": [
+      "How much light does the lamp emit at full brightness?",
+      "How heavy is the light excluding batteries?",
+      "What is the maximum brightness of this lamp?"
+    ],
+    "compatibility": [
+      "Will a previous generation headband attach to this light?"
+    ],
+    "care": [
+      "How do I wash the strap and clean the lamp without soaking it?",
+      "Can I put the entire light under water to clean it?"
+    ],
+    "unsupported": [
+      "How long do the batteries last?",
+      "How bright is the lowest setting?"
+    ]
+  },
+  "TN": {
+    "specs": [
+      "What are the tent floor dimensions and sleeping capacity?"
+    ],
+    "compatibility": [
+      "Which protective sheet matches the tent footprint attachment points?"
+    ],
+    "care": [
+      "How do I dry and store my wet tent after a trip?"
+    ],
+    "unsupported": [
+      "What does the packed tent weigh?",
+      "How much headroom is there?",
+      "How many entrances are there?",
+      "What is the internal vertical clearance?"
+    ]
+  },
+  "GUIDE": {
+    "GUIDE-ZIP": [
+      "How can I release cloth snagged inside a zipper?"
+    ],
+    "GUIDE-WOOL": [
+      "How can I remove the small balls of fluff that form on knitted clothing?"
+    ],
+    "GUIDE-PACK": [
+      "How should I measure torso length for a hiking pack?"
+    ],
+    "GUIDE-FOOT": [
+      "How do I measure my feet to choose the right boot size?"
+    ],
+    "GUIDE-TENT": [
+      "How can I prevent moisture from forming inside my tent?"
+    ],
+    "GUIDE-BOTTLE": [
+      "How can I reseat the seal and fix a leaking cap?",
+      "Where does the rubber sealing ring go after I clean my bottle?"
+    ],
+    "GUIDE-BUCKLE": [
+      "Which part should I measure when replacing a broken buckle?"
+    ],
+    "GUIDE-PACKING": [
+      "How should weight be distributed inside my pack so it is balanced?",
+      "Where should the heavy load be positioned to avoid pulling my backpack off center?"
+    ],
+    "unsupported": [
+      "How can I repair broken zipper teeth that come apart?",
+      "What size spare seal fits my bottle?",
+      "What is a safe maximum backpack load?",
+      "How do I fix a cracked bottle?"
+    ]
+  }
+}

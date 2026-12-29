@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from app.agent import memory
-from app.agent.intent import STAFF_ACTIONS
+from app.agent.intent import ORDER_VIEWS, STAFF_ACTIONS
 from app.agent.policy import normalize
 from app.commerce import store
 from app.commerce.lookup import LOOKUPS, REFERENCE, ReadIntent, question_only, references
@@ -24,6 +24,7 @@ class Read(Contract):
 class Plan(Contract):
     calls: list[Read] = Field(min_length=1, max_length=6)
     parent: str | None = None
+    view: Literal["order_history", "latest_order", "other_order"] | None = None
     hold: Literal["", "mixed_request", "payment", "ambiguous_order", "staff_action"] = ""
     actions: list[Literal["exchange", "replacement", "address", "cancellation"]] = Field(
         default_factory=list, max_length=4
@@ -61,21 +62,31 @@ def resume(db, turn):
         matches = [
             row
             for row in lines
-            if target.removeprefix("the ")
-            in (row["item"].casefold(), row["item"].split()[-1].casefold())
+            if target.removeprefix("the ") in (row["item"].casefold(), row["item"].split()[-1].casefold())
         ]
         if len(matches) != 1:
             return None
         selected = {"order": matches[0]["order_id"], "line": matches[0]["id"]}
+    if plan.view:
+        return Plan(parent=key, calls=[Read(tool="order_status", **selected)])
     return Plan(parent=key, calls=[Read(tool=c.tool, **selected) for c in plan.calls])
 
 
+def order_view(db, turn, view):
+    from app.agent.order_focus import select_order
+
+    order = select_order(db, turn, view)
+    call = Read(tool="order_status", order=order) if order else Read(tool="order_history")
+    return Plan(view=view, calls=[call])
+
+
 def build(turn, decision, trace):
-    if (
-        not turn.get("customer_id")
-        or decision.reason
-        not in LOOKUPS | STAFF_ACTIONS | {"mixed_request", "uncertain", "payment", "missing_detail"}
-    ):
+    if not turn.get("customer_id") or decision.reason not in LOOKUPS | STAFF_ACTIONS | {
+        "mixed_request",
+        "uncertain",
+        "payment",
+        "missing_detail",
+    }:
         return None
     q = turn["question"]
     if len(q) > 400:
@@ -145,7 +156,13 @@ def dispatch(turn, decision, trace):
     """Choose local tools, preserving separate verification for each evidence type."""
     if turn["ownership"] or turn["tier"] == "VIP":
         return None
-    plan = build(turn, decision, trace)
+    if decision.reason in ORDER_VIEWS:
+        if not all(turn.get(k) for k in ("thread_id", "customer_id", "created")):
+            return {"result": dict(state="review", reason="missing_session")}
+        with transaction() as db:
+            plan = order_view(db, turn, decision.reason)
+    else:
+        plan = build(turn, decision, trace)
     if (
         decision.reason in ("uncertain", "missing_detail")
         and (not plan or plan.hold == "mixed_request")

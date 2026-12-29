@@ -16,7 +16,7 @@ class VoiceDetection(unittest.TestCase):
     @patch.dict(os.environ, VOICE_BACKEND="onnx", SILERO_ONNX_MODEL="missing.onnx")
     def test_detector_failure_stops_whisper(self):
         with patch("app.speech.voice.has_speech", side_effect=OSError), patch(
-            "app.speech.voice.subprocess.run"
+            "app.speech.worker.recognizer.request"
         ) as whisper:
             with self.assertRaises(HTTPException) as failure:
                 transcribe(b"x" * 16000)
@@ -26,7 +26,7 @@ class VoiceDetection(unittest.TestCase):
     @patch.dict(os.environ, VOICE_BACKEND="onnx", SILERO_ONNX_MODEL="models/silero_vad.onnx")
     def test_no_speech_stops_whisper(self):
         with patch("app.speech.voice.has_speech", return_value=False), patch(
-            "app.speech.voice.subprocess.run"
+            "app.speech.worker.recognizer.request"
         ) as whisper:
             with self.assertRaises(HTTPException) as failure:
                 transcribe(b"x" * 16000)

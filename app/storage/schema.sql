@@ -73,3 +73,15 @@ CREATE TABLE IF NOT EXISTS ticket_turns(
     ticket_id TEXT NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS ticket_messages ON ticket_turns(ticket_id);
+
+CREATE TABLE IF NOT EXISTS reply_feedback(
+    turn_id TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
+    rating TEXT NOT NULL CHECK(rating IN ('helpful','incorrect','incomplete')),
+    updated DOUBLE PRECISION NOT NULL
+);
+CREATE TABLE IF NOT EXISTS feedback_reviews(
+    turn_id TEXT NOT NULL REFERENCES reply_feedback(turn_id) ON DELETE CASCADE,
+    rating_time DOUBLE PRECISION NOT NULL, reviewer TEXT NOT NULL REFERENCES accounts(id),
+    finding TEXT NOT NULL, reviewed DOUBLE PRECISION NOT NULL,
+    PRIMARY KEY(turn_id,rating_time)
+);

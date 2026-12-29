@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from app.settings import ROOT
+from app.knowledge.catalog import RETURN_SOURCES
 
+PUBLIC_TOPICS = {"WELCOME", "SCOPE", "THANKS", "WARRANTY"} | RETURN_SOURCES
+ORDER_VIEWS = {"order_history", "latest_order", "other_order"}
 STAFF_ACTIONS = {"cancellation", "exchange", "replacement", "address"}
 
 
@@ -47,6 +50,12 @@ def classify(text):
         and score >= 0.79
         and score - best[runner_up] >= 0.02
     ):
+        return Intent(first, round(score, 4))
+    if first == "instruction_override" and score >= 0.68:
+        return Intent(first, round(score, 4))
+    if first in ORDER_VIEWS and score >= 0.86 and score - best[runner_up] >= 0.04:
+        return Intent(first, round(score, 4))
+    if first in PUBLIC_TOPICS | {"recap"} and score >= 0.87 and score - best[runner_up] >= 0.05:
         return Intent(first, round(score, 4))
     if first == "clarify" and score >= 0.78 and score - best[runner_up] >= 0.05:
         return Intent("clarify", round(score, 4))

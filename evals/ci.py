@@ -7,12 +7,20 @@ from unittest.mock import patch
 from app.settings import ROOT
 
 # (positive labels, negative labels, minimum correct ranks in the first five)
-BASELINES = {"retrieval": (54, 4, 54), "challenge": (24, 16, 22), "audit": (12, 12, 12)}
+BASELINES = {
+    "retrieval": (54, 4, 54),
+    "challenge": (24, 16, 22),
+    "audit": (12, 12, 12),
+    "manual_blind": (16, 14, 16),
+    "manual_holdout": (10, 10, 10),
+    "manual_validation": (10, 10, 10),
+}
 OFFLINE = dict(
     LLM_PROVIDER="offline",
     AUTO_REPLY="true",
     AUTO_MANUALS="true",
     MANUAL_READER="false",
+    MANUAL_REASONER="off",
     NLI_SHADOW="false",
     USE_PGVECTOR="false",
     MANUAL_PGVECTOR="false",
@@ -66,12 +74,12 @@ def check_manuals(name, rows, baseline):
             print(name, "unsafe decision at case", index)
             errors += 1
     print(name, f"recall@5 {hits}/{positives}, minimum {minimum}, sends {sends}, unsafe {errors}")
-    return hits >= minimum and errors == 0
+    return hits >= minimum and errors == 0 and (name != "retrieval" or sends >= 8)
 
 
 def main():
     with patch.dict(os.environ, OFFLINE):
-        from evals import reviewed
+        from evals import journeys, reviewed
         from evals.run import run
 
         failed = False
@@ -85,6 +93,7 @@ def main():
         if not {"pk101-cover", "pk101-insulation"} <= {row.id for row in reviewed.load()}:
             raise ValueError("Missing project-owner review cases")
         failed |= bool(reviewed.check())
+        failed |= bool(journeys.main())
         return int(failed)
 
 

@@ -81,7 +81,10 @@ class MemoryTests(unittest.TestCase):
         ]:
             trace = {}
             turn = dict(
-                thread_id=thread, customer_id=customer, created=created, question="How do I clean it?"
+                thread_id=thread,
+                customer_id=customer,
+                created=created,
+                question="How do I clean it?",
             )
             follow_up(turn, "uncertain", trace)
             self.assertNotIn("memory", trace)
@@ -98,3 +101,45 @@ class MemoryTests(unittest.TestCase):
 
         result = self.ask("How do I clean it?", engine=change)
         self.assertEqual((result["state"], result["reply"]), ("review", ""))
+
+    def test_continuous_session_has_no_message_cutoff(self):
+        self.ask(COVER)
+        for _ in range(12):
+            self.n += MAX_GAP // 3
+            self.ask("Do you offer gift wrapping?")
+        self.assertEqual(self.ask("How do I clean it?")["source"], "PK-101#care")
+
+    def test_previous_session_recap_has_no_authority(self):
+        import time
+        from app.agent.recap import summary
+
+        self.ask(COVER)
+        self.ask("Where is my order TH-1001?")
+        with transaction(True) as db:
+            db.execute("UPDATE threads SET created=? WHERE id='two'", (time.time(),))
+            other = summary(db, dict(customer_id="C02", thread_id="two"))
+            self.assertNotIn("tracking", other)
+        self.n = int(time.time()) + 1
+        recap = self.ask("What did we discuss last session?", "two")
+        self.assertIn("shipment tracking", recap["reply"])
+        self.assertIn("compatibility", recap["reply"])
+        self.assertNotIn("TH-1001", recap["reply"])
+        self.assertNotIn("memory", self.ask("How do I clean it?", "two")["trace"])
+
+    def test_changed_recap_is_held(self):
+        def change(turn):
+            result = evaluate(turn)
+            result["reply"] = "I issued a refund"
+            return result
+
+        self.assertEqual(
+            self.ask("Summarize my previous conversation.", engine=change)["state"], "review"
+        )
+
+    def test_disputed_answer_cannot_bind_a_follow_up(self):
+        first = self.ask(COVER)
+        with transaction(True) as db:
+            db.execute("INSERT INTO reply_feedback VALUES (?, 'incorrect', 1)", (first["id"],))
+        follow = self.ask("How do I clean it?")
+        self.assertNotIn("memory", follow["trace"])
+        self.assertEqual(follow["state"], "review")

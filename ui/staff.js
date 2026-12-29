@@ -1,3 +1,4 @@
+import { assessment } from './feedback.js';
 import { ticketPanel } from './ticket.js';
 import { api, element, find, notice, row } from './common.js';
 
@@ -13,14 +14,14 @@ function showQueue() {
   const age = Number(find('age').value);
   const query = find('query').value.trim().toLowerCase();
   const turns = (queue?.turns || []).filter(turn =>
-    (!state || turn.state === state) && (!channel || turn.channel === channel) &&
+    (state === 'flagged' ? ['incorrect', 'incomplete'].includes(turn.rating) : !state || turn.state === state) && (!channel || turn.channel === channel) &&
     (!age || turn.created >= Date.now() / 1000 - age) &&
     [turn.ticket_id || '', turn.thread_id, turn.customer_id, turn.question].some(value => value.toLowerCase().includes(query)));
   const snapshot = JSON.stringify([turns, selected]);
   if (snapshot === displayed) return;
   displayed = snapshot;
   find('queue').replaceChildren(...(turns.length ? turns.map((turn) =>
-    row([turn.ticket_id, turn.state, turn.question].filter(Boolean).join(' · '), selected === turn.id, () => open(turn.id).catch(report))) :
+    row([turn.ticket_id, turn.rating, turn.finding, turn.state, turn.question].filter(Boolean).join(' · '), selected === turn.id, () => open(turn.id).catch(report))) :
     [element('p', 'No matching turns.', 'muted')]));
 }
 
@@ -106,6 +107,7 @@ async function open(id) {
     element('p', 'Thread ' + turn.thread_id, 'muted'),
     element('p', turn.reason || ''),
   );
+  if (turn.feedback) detail.append(assessment(turn, report));
   if (turn.ticket) detail.append(ticketPanel(turn.ticket));
   if (turn.manual_candidates) {
     const section = element('details');
@@ -136,6 +138,13 @@ export async function refreshStaff(isCurrent = () => true) {
   metrics.push('Order requests · ' + queue.pending_requests, 'Store lookups · ' + queue.lookups,
     'Invalid drafts · ' + queue.invalid_outputs, 'Reported input tokens · ' + queue.reported_input_tokens);
   metrics.push('Manual searches · ' + queue.manual_searches, 'Retrieval abstentions · ' + queue.manual_abstentions);
+  for (const rating of ['helpful', 'incorrect', 'incomplete']) {
+    metrics.push('Rated ' + rating + ' · ' + (queue.feedback?.[rating] || 0));
+  }
+  metrics.push('Awaiting assessment · ' + queue.unassessed);
+  for (const [finding, total] of Object.entries(queue.findings || {})) {
+    metrics.push('Finding · ' + finding.replace('_', ' ') + ' · ' + total);
+  }
   metrics.push('Oldest wait · ' + queue.oldest_wait_s + ' s');
   metrics.push('Verified · ' + queue.verified + ' of ' + queue.checked + ' checked');
   metrics.push('Handed off · ' + queue.handoffs + ' of ' + queue.decided + ' decided');

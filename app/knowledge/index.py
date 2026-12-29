@@ -4,14 +4,14 @@ import json
 
 from app.storage.db import transaction
 from app.knowledge.catalog import public_articles, catalog, version
-from app.knowledge.retrieval import MODEL, PREFIX, REVISION, load_encoder
+from app.knowledge.retrieval import MODEL, PREFIX, REVISION, document, load_encoder
 
-ENCODER = MODEL + "@" + REVISION
+ENCODER = MODEL + "@" + REVISION + ":question-v2"
 
 
 def build():
     articles = public_articles(catalog())
-    texts = [item["title"] + "\n" + item["answer"] for item in articles.values()]
+    texts = [document(item) for item in articles.values()]
     vectors = load_encoder().encode(texts, normalize_embeddings=True)
     with transaction(write=True) as db:
         if not db.postgres:

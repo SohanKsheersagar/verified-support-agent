@@ -16,7 +16,7 @@ Each stage owns a testable handoff. The coordinator reviews files and reruns che
 ## Release checklist
 
 - Verify clean installation and pinned model download. Confirm the chosen provider's quota and billing settings before live calls.
-- Exercise the browser picker, login, sign-out, accessibility, microphone denial, transcript editing, playback interruption and private-window staff flow. Recheck Hindi and Hinglish urgency with native speakers.
+- Exercise the browser picker, login, sign-out, accessibility, microphone denial, automatic endpoint detection, playback interruption and private-window staff flow. Recheck Hindi and Hinglish urgency with native speakers.
 - Replace demonstration identities with authenticated production principals. Test role restrictions, session expiry, rate limits, sensitive-data redaction, trace retention and audit access. Remove demo provisioning.
 - Load-test PostgreSQL claims, lease expiry, worker restarts, concurrent reviewers and duplicate customer confirmations. Test upgrade and rollback with outstanding interrupts. Restore a backup and reconcile affected cases.
 - Run connector contract tests against a merchant sandbox. Check scoped reads, stale versions, request replay, remote reconciliation and settlement failures. Require financial authorization independently of generated text.
@@ -32,3 +32,12 @@ For any unsafe output, disable the affected route, preserve a redacted reproduct
 ## Investigation planner increment
 
 Verified the [multi-tool workflow](../SPEC.md#10-planning-investigations-across-tools) in Docker with a synthetic customer and staff user. The customer asked about tracking and returns, interrupted with a rain-cover question, selected a jacket and requested replacement. The staff view showed shipment evidence and RET-v1. Independent multilingual planner evaluation and connector failure drills remain open.
+
+## Conversation quality goal · 29 December 2026
+
+A signed-in customer should be able to move between chat and voice, resolve supported questions with current evidence, revisit a past topic and reach staff for exceptions. Evaluate correctness and completion separately. Keep the following gates in sequence.
+
+1. Verified 29 synthetic conversations across 66 turns in isolated stores. The [continuity tests](../tests/test_continuity.py) exercise overnight handoffs, disputes, changing records and customer isolation. Real customer conversations still need staff adjudication.
+2. [Local manual evaluation](benchmark.md#local-manual-decisions-in-v8) passed the synthetic coverage targets with zero incorrect sends. The worker replay verified two additional journeys covering product follow-ups and mixed actions. Obtain independent human judgments before expanding beyond the local demo. The [return policy tests](../tests/test_policy_bundle.py) verify full-source checks and stale or missing evidence.
+3. Staff can assess a negative rating once per revision. Reproduce disputed replies using synthetic data, review expected outcomes before tuning and rerun the [scorecard](evaluations.md#conversation-quality). Measure resolution and repeat contact on consented data.
+4. The [browser test](../evals/browser_call.py) exercises hands-free speech, a typed order followed by a spoken return request, interruption, handoff and microphone shutdown. Validate with real devices, background noise and native speakers. Interim recognition uses growing snapshots. Verify long-utterance bandwidth and tail latency on real devices. Only final text enters the agent. The browser call is the intended phone simulation. Telephone network integration is out of scope. A merchant sandbox, a production issuer and deployment privacy controls remain open.
