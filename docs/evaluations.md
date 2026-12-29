@@ -91,6 +91,20 @@ The first 14 journeys scored 11/14 before changes. The initial independent follo
 
 Run `.venv/bin/python -m unittest tests.test_routing_rules` for an AST check against common keyword-routing shortcuts in the classifier, policy and planner. It supplements behavioral tests and code review. It cannot prove semantic correctness or detect every alias.
 
+### Replay a verified chat and browser call
+
+Use [`$verify-trailhead`](../.agents/skills/verify-trailhead/SKILL.md) or run the following from the prepared checkout.
+
+```sh
+.agents/skills/verify-trailhead/scripts/verify all
+```
+
+The [feature map](../.agents/skills/verify-trailhead/features/README.md) covers the agent and call modes. Each run uses Chrome, a temporary seeded database and an isolated loopback app. The combined run checks ten turns, including a new chat that remembers the previous jacket, a helpful rating, a refund handoff, manual answers and abstention, a spoken return question, tracking and a duplicate-charge escalation. Expected jacket dates come from the seeded delivery and the fictional Standard 30-day rule. The manual scenario replays the pack-to-call gold content in text.
+
+Open the printed run directory under `proofs/`. The HTML report links to action and result screenshots, JSON evidence and a stereo WAV for voice runs. Listen with both channels enabled. The [capture script](../evals/proof/capture.js) taps rendered Chrome sources only on the synthetic page. Caller audio is on the left and published Kokoro playback on the right. The ordinary app and timing benchmark retain no call recording.
+
+The [replay check](../evals/proof/audio.py) transcribes the saved channels with local Whisper. Each spoken segment needs at least 0.80 ordered word similarity and its required facts. The order number and spoken deadline must match. The agent channel must be silent during escalation. This synthetic regression check cannot measure real speaker intelligibility or physical echo. Keep the ignored proof folders local. Run `shasum -a 256 -c SHA256SUMS` inside a run to check its files after cleanup.
+
 ### Local voice and latency
 
 Run the following with the [prepared models](setup.md), Node dependencies, eSpeak NG and FFmpeg. The final command also uses Playwright with installed Chrome and an ephemeral loopback port.

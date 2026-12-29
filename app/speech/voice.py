@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import threading
 import wave
+from datetime import date
 from functools import lru_cache
 
 from fastapi import HTTPException
@@ -152,8 +153,18 @@ def _public(text):
     return False
 
 
+def _spoken_date(match):
+    # A hyphenated date can sound like a range to Kokoro. Leave identifiers intact.
+    try:
+        value = date.fromisoformat(match[0])
+    except ValueError:
+        return match[0]
+    return f"{value:%B} {value.day}, {value.year}"
+
+
 def synthesize(text):
-    spoken = text.replace("$7.95", "seven dollars and ninety-five cents")
+    spoken = re.sub(r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])", _spoken_date, text)
+    spoken = spoken.replace("$7.95", "seven dollars and ninety-five cents")
     if os.getenv("VOICE_BACKEND") == "onnx":
         # Recheck approval on every hit. Personal answers never enter the shared cache.
         render = _public_audio if _public(text) else _speak

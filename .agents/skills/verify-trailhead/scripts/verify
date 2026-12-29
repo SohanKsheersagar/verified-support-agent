@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../../../.."
+export HF_HOME="${HF_HOME:-$PWD/.local/hf}" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export LLM_PROVIDER=offline AUTH_MODE=demo DATABASE_URL="" OMP_NUM_THREADS=1
+exec .venv/bin/python -m evals.proof "$@"

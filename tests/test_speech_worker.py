@@ -62,6 +62,14 @@ class SpeechTests(unittest.TestCase):
         self.addCleanup(voice.shutdown)
         voice.shutdown()
 
+    def test_dates_are_spoken_without_altering_identifiers_or_invalid_dates(self):
+        with patch.object(voice.speaker, "request", return_value=b"xx") as speak:
+            voice.synthesize("By 2028-02-29. TRK-2026-01-01, 2027-02-29 and 2027-03-05.")
+            self.assertEqual(
+                speak.call_args.args[0],
+                b"By February 29, 2028. TRK-2026-01-01, 2027-02-29 and March 5, 2027.",
+            )
+
     def test_cache_only_current_public_answers(self):
         answer = catalog()["RET-1"]["answer"]
         opening = answer.split(". ")[0] + "."
