@@ -31,6 +31,7 @@ def public_articles(articles):
     return {key: item for key, item in articles.items() if version(item) == versions.get(key)}
 
 
+CONVERSATION_SOURCES = {"WELCOME", "SCOPE", "THANKS"}
 RETURN_SOURCES = {"WINDOW", "FINAL", "INSPECT", "RET-1", "AMOUNT", "SPLIT", "REGION"}
 
 

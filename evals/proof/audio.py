@@ -50,17 +50,42 @@ def compare(expected, heard, required=()):
     return round(similarity, 3)
 
 
+def interruption(audio, boundary):
+    # Measure on the saved stereo signal. Browser status alone cannot prove barge-in.
+    window = audio[boundary:].astype(float)
+    bins = window[: len(window) // 320 * 320].reshape(-1, 320, 2)
+    active = np.sqrt(np.mean(bins**2, axis=1)) > 300
+    caller = np.flatnonzero(active[:, 0])
+    if len(caller) < 12:
+        raise AssertionError("Missing interrupting speech")
+    onset = int(caller[0])
+    overlap = np.flatnonzero(active[:, 0] & active[:, 1])
+    prior = np.flatnonzero(active[: caller[-1] + 1, 1])
+    if len(overlap) < 2 or overlap[0] > onset + 5:
+        raise AssertionError("Caller did not interrupt audible playback")
+    stop_ms = (int(prior[-1]) - onset + 1) * 20
+    if stop_ms > 600 or active[caller[-1] + 1 : caller[-1] + 6, 1].any():
+        raise AssertionError("Playback continued during the new question")
+    return boundary + (int(prior[-1]) + 1) * 320, dict(overlap_ms=len(overlap) * 20, stop_ms=stop_ms)
+
+
 def listen(path, turns):
     with wave.open(str(path)) as stream:
         if (stream.getnchannels(), stream.getsampwidth(), stream.getframerate()) != (2, 2, RATE):
             raise ValueError("Expected stereo 16 kHz PCM")
         audio = np.frombuffer(stream.readframes(stream.getnframes()), dtype="<i2").reshape(-1, 2)
+    agent_start = 0
     for index, turn in enumerate(turns):
         start = round(turn["start_ms"] * RATE / 1000)
         end = round(turns[index + 1]["start_ms"] * RATE / 1000) if index + 1 < len(turns) else len(audio)
         heard = turn["playback"] = {}
-        for side, expected, pcm in zip(
-            ("caller", "agent"), (turn["ask"], turn["reply"]), audio[start:end].T
+        agent_end = end
+        clipped = turn.get("gold", {}).get("interrupt", False)
+        if clipped:
+            agent_end, heard["interruption"] = interruption(audio, end)
+        for side, expected, pcm in (
+            ("caller", turn["ask"], audio[start:end, 0]),
+            ("agent", turn["reply"], audio[agent_start:agent_end, 1]),
         ):
             loud = np.flatnonzero(np.abs(pcm.astype(float)) > 300)
             if not expected:
@@ -73,5 +98,13 @@ def listen(path, turns):
             clip = pcm[max(0, loud[0] - 3200) : loud[-1] + 3200]
             heard[side] = transcribe(clip.tobytes())
             facts = turn["audible"] if side == "agent" else words(expected)
+            if clipped and side == "agent":
+                # Grade only the audible prefix. A complete old answer would fail interruption.
+                count = len(words(heard[side]))
+                if not 3 <= count < len(words(expected)):
+                    raise AssertionError("Expected a partial first answer")
+                expected = " ".join(words(expected)[:count])
+                facts = words(expected)[:2]
             heard[side + "_score"] = compare(expected, heard[side], facts)
+        agent_start = agent_end
     return round(len(audio) / RATE, 2)

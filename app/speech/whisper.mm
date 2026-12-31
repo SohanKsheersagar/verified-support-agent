@@ -1,6 +1,7 @@
 // Persistent macOS recognizer. Same private JSON/base64 pipe as local_voice.cjs.
 #import <Foundation/Foundation.h>
 #include <whisper.h>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -20,6 +21,8 @@ static NSData *recognize(whisper_context *model, const std::string &line) {
     auto params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     params.language = "en";
     params.no_context = true;
+    params.initial_prompt = std::getenv("SUPPORT_PUBLIC_TITLES");
+    params.carry_initial_prompt = true;
     params.no_timestamps = true;
     params.print_progress = params.print_realtime = params.print_timestamps = false;
     params.greedy.best_of = 1;

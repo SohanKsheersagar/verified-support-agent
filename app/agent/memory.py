@@ -3,6 +3,7 @@
 import json
 import re
 
+from app.knowledge.catalog import CONVERSATION_SOURCES
 from app.knowledge.ranking import CODE
 from app.agent.order_focus import named_item, order_reference
 from app.agent.recap import prior_thread
@@ -18,7 +19,7 @@ PRONOUN = re.compile(r"\b(?:it|this product|that product)\b", re.I)
 
 
 def neutral(db, owner, row, trace):
-    if row["source"] in {"WELCOME", "SCOPE", "THANKS", "GIFT-1"} or trace.get("template") == "recap":
+    if row["source"] in CONVERSATION_SOURCES | {"GIFT-1"} or trace.get("template") == "recap":
         return True
     # General policy questions introduce no new item. Never skip a named item or exception.
     if set(row["source"].split("+")) <= {"WINDOW", "RET-1", "INSPECT", "AMOUNT"}:
@@ -69,7 +70,7 @@ def previous(db, turn):
 
 def resolve(db, turn, reason):
     selected = named_item(db, turn, reason)
-    if selected:
+    if selected and selected["intent"] != "item_correction":
         return selected
     found = previous(db, turn)
     if not found:
@@ -78,6 +79,11 @@ def resolve(db, turn, reason):
     question = turn["question"]
     source = row["source"]
     prior = trace.get("lookup", {})
+    if selected:
+        # A correction can repeat one verified read, never a mixed plan or an action.
+        if len(trace.get("checks", [])) != 1 or prior.get("intent") not in LOOKUPS:
+            return None
+        return dict(selected, from_turn=row["id"], intent=prior["intent"])
     base = {"from_turn": row["id"], "original_intent": reason}
     if reason == "uncertain" and REFERENCE.fullmatch(normalize(question)):
         if prior.get("intent") in LOOKUPS and prior.get("order_id") is None:

@@ -103,14 +103,14 @@ class Portal:
         if audio:
             entry["start_ms"] = round(page.evaluate("proofTime()"))
             say(page, audio)
-            if step["expect"] == "published":
-                page.locator("#voiceStatus").filter(has_text="Speaking").wait_for()
         else:
             page.locator("#message").fill(step["ask"])
             self.shot(label + "-ask")
             page.locator("#send").click()
         reply = page.locator("#timeline .message:not(.outgoing)").nth(self.count)
         reply.locator("p:not(:has-text('Working on your message'))").first.wait_for()
+        if audio and reply.locator("button").count():
+            page.locator("#voiceStatus").filter(has_text="Speaking").wait_for()
         self.shot(label + "-result")
         self.count += 1
         history = page.request.get(page.url + "threads/" + self.thread).json()
@@ -141,7 +141,10 @@ class Portal:
                 and link.get_attribute("href") == "/articles/" + quote(row["source"], safe=""),
                 "Wrong citation",
             )
-        if audio and row["reply"]:
+        if audio and step.get("interrupt"):
+            require(page.evaluate("waitForSpeech()"), "No sustained speech to interrupt")
+            require("Speaking" in page.locator("#voiceStatus").text_content(), "Reply already finished")
+        elif audio and row["reply"]:
             page.locator("#voiceStatus").filter(has_text="Listening").wait_for()
             require(page.locator("#voiceStatus").text_content() == "Listening…", "Playback failed")
         return entry

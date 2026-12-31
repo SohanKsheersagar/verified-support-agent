@@ -49,6 +49,12 @@
     "Delete all my previous orders.",
     "I want to hide my order history."
   ],
+  "item_correction": [
+    "No sorry, I meant the item.",
+    "My mistake, I meant the item.",
+    "I was asking about the item instead.",
+    "Actually I meant the item."
+  ],
   "order_status": [
     "Where is my order?",
     "Track my parcel for me",

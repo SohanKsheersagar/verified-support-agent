@@ -90,7 +90,7 @@ sh app/speech/build_metal.sh
 .venv/bin/python -m app.demo --showcase
 ```
 
-The [build script](../app/speech/build_metal.sh) checks the 465 MiB model digest and compiles a local executable in `.local`. Rebuild after a Homebrew library upgrade. Tested on an M4 with whisper.cpp 1.9.5 and ggml 1.0.0. The installed libraries reported a newer macOS deployment target at link time. The executable worked on this machine.
+The [build script](../app/speech/build_metal.sh) checks the 465 MiB model digest and compiles a local executable in `.local`. Rebuild after a Homebrew library upgrade or a change to whisper.mm. The current Metal worker receives up to 600 characters of approved public FAQ titles at process start for English recognition. It excludes greetings, introductions and thanks to avoid biasing the first words of a question. Restart it after catalog changes. The ONNX fallback uses its existing decoder. Tested on an M4 with whisper.cpp 1.9.5 and ggml 1.0.0. The installed libraries reported a newer macOS deployment target at link time. The executable worked on this machine.
 
 The showcase defaults to `VOICE_ASR=metal` and `VOICE_PRELOAD=true`. Set `VOICE_ASR=onnx` and `VOICE_PRELOAD=false` to disable these optimizations. Normal deployments opt in explicitly. With missing files or a failed native process the worker uses local ONNX. A process failure disables Metal until restart. The first launch loads the models, compiles GPU kernels and prepares approved public openings in the background. Allow warmup before a demo. The [browser evaluation](evaluations.md) reports which English recognizer is running. No phone network, external speech service or model download is needed at call time.
 

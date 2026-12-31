@@ -8,5 +8,17 @@ Run the [skill](../SKILL.md) from the checkout root. Use all to exercise every e
 | [Manual answers](manuals.md) | agent | Two cited facts and one abstention |
 | [Feedback and refund review](feedback.md) | agent | A persisted rating and a standard case |
 | [Browser call](call.md) | voice | Audible return and tracking replies followed by a silent urgent handoff |
+| [Difficult conversations](pressure.md) | chat-stress | Seven chats with 47 turns, including 24 distinct questions in one thread |
+| [Interruption and accents](acoustic.md) | acoustic | One interruption and six matched clean/noisy calls |
 
-Expect six turns in agent, four in voice and ten in all. Every drive uses synthetic C01. The staff console, separate My orders transaction forms, multilingual speech and physical audio hardware are outside these journeys.
+| Mode | Expected turns | WAV files |
+|---|---:|---:|
+| doctor | 0 | 0 |
+| chat-stress | 47 | 0 |
+| acoustic | 14 | 7 |
+| stress | 61 | 7 |
+| agent | 53 | 0 |
+| voice | 18 | 8 |
+| all | 71 | 8 |
+
+Every drive uses synthetic C01. The staff console, separate My orders transaction forms, multilingual speech and physical audio hardware are outside these journeys.

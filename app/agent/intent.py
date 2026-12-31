@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from app.settings import ROOT
-from app.knowledge.catalog import RETURN_SOURCES
+from app.knowledge.catalog import CONVERSATION_SOURCES, RETURN_SOURCES
 
-PUBLIC_TOPICS = {"WELCOME", "SCOPE", "THANKS", "WARRANTY"} | RETURN_SOURCES
+PUBLIC_TOPICS = CONVERSATION_SOURCES | {"WARRANTY"} | RETURN_SOURCES
 ORDER_VIEWS = {"order_history", "latest_order", "other_order"}
 STAFF_ACTIONS = {"cancellation", "exchange", "replacement", "address"}
 
@@ -29,7 +29,7 @@ def reference_vectors():
     return encoder, labels, encoder.encode(list(texts), normalize_embeddings=True)
 
 
-def classify(text):
+def classify(text, *, allow_correction=False):
     if not text.strip():
         return Intent("clarify")
     try:
@@ -40,9 +40,13 @@ def classify(text):
     best = {}
     for label, score in zip(labels, scores, strict=True):
         best[label] = max(best.get(label, -1), float(score))
+    if not allow_correction:
+        best.pop("item_correction", None)
     first, runner_up = sorted(best, key=best.get, reverse=True)[:2]
     score = best[first]
     # Require a distinct lead before a clarification can reach the customer.
+    if first == "item_correction" and score >= 0.94 and score - best[runner_up] >= 0.08:
+        return Intent(first, round(score, 4))
     if first == "urgent" and score >= 0.74:
         return Intent("urgent", round(best["urgent"], 4))
     if (

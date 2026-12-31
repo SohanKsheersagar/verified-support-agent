@@ -93,6 +93,26 @@ class SpeechTests(unittest.TestCase):
             with voice.inference:
                 self.assertEqual(voice.transcribe(b"yy"), "Hello")
 
+    def test_native_context_uses_only_approved_titles(self):
+        entries = catalog()
+        entries["RET-1"]["title"] = "Unapproved new heading"
+        with patch.object(worker, "catalog", return_value=entries), patch("subprocess.Popen") as launch:
+            native = SpeechWorker("metal", 1)
+            native._start()
+            context = launch.call_args.kwargs["env"]["SUPPORT_PUBLIC_TITLES"]
+            self.assertIn(entries["TRACK-1"]["title"], context)
+            for excluded in (
+                entries["RET-1"]["title"],
+                entries["PAY-1"]["title"],
+                entries["SCOPE"]["title"],
+                entries["WELCOME"]["title"],
+                entries["THANKS"]["title"],
+                entries["TRACK-1"]["answer"],
+                entries["TRACK-1"]["question"],
+            ):
+                self.assertNotIn(excluded, context)
+            native.close()
+
     def test_failed_warmup_is_optional(self):
         with patch.object(worker.recognizer, "request", side_effect=OSError()):
             self.assertFalse(voice.warmup())

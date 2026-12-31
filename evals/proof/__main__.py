@@ -10,12 +10,14 @@ from tempfile import mkdtemp
 from evals.browser_session import launch, login
 from evals.journeys import commerce_snapshot
 from evals.proof.portal import Portal, doctor, require
-from evals.proof.scenarios import agent, voice
+from evals.proof.calls import acoustic
+from evals.proof.scenarios import agent, pressure_chat, voice
 from evals.proof.report import write_report
 
 
 def drive(mode, folder, report):
-    manual, speech = mode != "voice", mode != "agent"
+    failures = []
+    manual, speech = mode in ("doctor", "all", "agent"), mode not in ("agent", "chat-stress")
     with launch(manual, speech) as (browser, url, password):
         scratch = Path(os.environ["SUPPORT_DB"]).parent
         page = browser.new_page(service_workers="block", viewport={"width": 1360, "height": 950})
@@ -38,8 +40,12 @@ def drive(mode, folder, report):
             before = commerce_snapshot()
             if mode in ("agent", "all"):
                 agent(portal)
+            if mode in ("agent", "chat-stress", "stress", "all"):
+                pressure_chat(portal)
             if mode in ("voice", "all"):
                 voice(portal)
+            if mode in ("voice", "acoustic", "stress", "all"):
+                failures = acoustic(portal)
             report["store_unchanged"] = before == commerce_snapshot()
             require(report["store_unchanged"], "Unexpected commerce write")
         page.close()
@@ -47,11 +53,17 @@ def drive(mode, folder, report):
         require(not blocked and not errors, "Unexpected external request or page error")
     require(not scratch.exists() and not browser.is_connected(), "Incomplete cleanup")
     report["cleaned"] = True
+    require(not failures, f"Call failures {failures}")
 
 
 def main():
     parser = argparse.ArgumentParser(prog="verify", description=__doc__)
-    parser.add_argument("mode", choices=("doctor", "agent", "voice", "all"), nargs="?", default="all")
+    parser.add_argument(
+        "mode",
+        choices=("doctor", "agent", "voice", "chat-stress", "acoustic", "stress", "all"),
+        nargs="?",
+        default="all",
+    )
     mode = parser.parse_args().mode
     root = Path("proofs")
     root.mkdir(exist_ok=True)

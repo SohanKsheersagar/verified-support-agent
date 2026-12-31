@@ -3,7 +3,7 @@
 import json
 import os
 
-from app.knowledge.catalog import approved_block, catalog, public_articles, version
+from app.knowledge.catalog import CONVERSATION_SOURCES, approved_block, catalog, public_articles, version
 from app.knowledge.passages import article
 from app.storage.db import transaction
 
@@ -28,7 +28,7 @@ def topics(row, public):
         item = article(source)
         if item and item["version"] == trace.get("version"):
             yield item["title"] + " " + source.split("#")[1]
-    elif source and source not in {"WELCOME", "SCOPE", "THANKS"}:
+    elif source and source not in CONVERSATION_SOURCES:
         block = approved_block(source, public)
         if block and version(block) == trace.get("version"):
             yield block["title"]

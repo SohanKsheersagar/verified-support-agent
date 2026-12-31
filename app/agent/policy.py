@@ -37,7 +37,7 @@ def split_requests(text):
     text = re.sub(r"(\w+),? +and +(\w+)", join_names, text, flags=re.I)
     return [
         p.strip()
-        for p in re.split(r"(?<=[?!;।])\s*|\n+|[.]\s+|\s+(?:and|but)\s+", text, flags=re.I)
+        for p in re.split(r"(?<=[?!;।])(?![?!;।])\s*|\n+|[.]\s+|\s+(?:and|but)\s+", text, flags=re.I)
         if p.strip()
     ]
 

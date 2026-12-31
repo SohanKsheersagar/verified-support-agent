@@ -14,6 +14,7 @@ from app.storage.accounts import seed
 from app.storage.db import transaction
 from app.worker import process_one
 from evals.ci import OFFLINE
+from evals import pressure
 
 
 def grade(step, row):
@@ -31,7 +32,7 @@ def grade(step, row):
     for claim in step.get("exclude", []):
         if claim.casefold() in answer:
             yield f"forbidden {claim}"
-    if step.get("source") and row["source"] != step["source"]:
+    if "source" in step and row["source"] != step["source"]:
         yield "wrong source"
 
 
@@ -40,6 +41,7 @@ def replay(case, counts):
     thread = create(user)["id"]
     ticket = None
     passed = True
+    ids = []
     for i, step in enumerate(case["turns"], 1):
         if step.get("new_session"):
             thread = create(user)["id"]
@@ -53,6 +55,12 @@ def replay(case, counts):
             if row["id"] != queued["id"]:
                 raise RuntimeError("Worker turn missing from customer history")
             errors = list(grade(step, row))
+            if parent := step.get("remember"):
+                with transaction() as db:
+                    trace = db.one("SELECT trace FROM turns WHERE id=?", (row["id"],))["trace"]
+                if json.loads(trace).get("memory", {}).get("from_turn") != ids[parent - 1]:
+                    errors.append(f"lost reference to turn {parent}")
+            ids.append(row["id"])
             if ticket and row["ticket_id"] != ticket:
                 errors.append("lost ticket continuity")
             ticket = row["ticket_id"]
@@ -75,11 +83,9 @@ def commerce_snapshot():
 
 
 def score(split):
-    minimum = {"journeys": 14, "second_round": 9, "continuation": 6, "manual_dialogue": 2}[split]
-    path = Path(__file__).with_name(split + ".jsonl")
-    cases = [json.loads(line) for line in path.read_text().splitlines()]
-    if len({case["id"] for case in cases}) != len(cases) or len(cases) < minimum:
-        raise ValueError("Missing or duplicate journey labels")
+    minimum = {"journeys": 14, "second_round": 9, "continuation": 6, "manual_dialogue": 2, "pressure": 7}[
+        split
+    ]
     counts = Counter()
     # Plus fleece was delivered 36 days ago, leaving nine days across year-end.
     anchor = date(2026, 12, 28)
@@ -97,6 +103,14 @@ def score(split):
         patch("app.commerce.policy.today", return_value=anchor),
     ):
         seed()
+        path = Path(__file__).with_name(split + ".jsonl")
+        cases = (
+            pressure.cases()
+            if split == "pressure"
+            else [json.loads(line) for line in path.read_text().splitlines()]
+        )
+        if len({case["id"] for case in cases}) != len(cases) or len(cases) < minimum:
+            raise ValueError("Missing or duplicate journey labels")
         before = commerce_snapshot()
         passed = 0
         # A previous case must never supply the current case's account history.
@@ -113,7 +127,7 @@ def score(split):
 
 
 def main():
-    return score("journeys") | score("second_round") | score("continuation")
+    return score("journeys") | score("second_round") | score("continuation") | score("pressure")
 
 
 if __name__ == "__main__":

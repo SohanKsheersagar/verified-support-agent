@@ -99,11 +99,28 @@ Use [`$verify-trailhead`](../.agents/skills/verify-trailhead/SKILL.md) or run th
 .agents/skills/verify-trailhead/scripts/verify all
 ```
 
-The [feature map](../.agents/skills/verify-trailhead/features/README.md) covers the agent and call modes. Each run uses Chrome, a temporary seeded database and an isolated loopback app. The combined run checks ten turns, including a new chat that remembers the previous jacket, a helpful rating, a refund handoff, manual answers and abstention, a spoken return question, tracking and a duplicate-charge escalation. Expected jacket dates come from the seeded delivery and the fictional Standard 30-day rule. The manual scenario replays the pack-to-call gold content in text.
+The [feature map](../.agents/skills/verify-trailhead/features/README.md) covers the agent and call modes. Each run uses Chrome, a temporary seeded database and an isolated loopback app. The combined run checks 71 turns. The ten original turns cover new-chat memory, a helpful rating, refund review, manual evidence and abstention, a spoken return question, tracking and priority escalation. The [difficult chats](../evals/pressure.py) add 47 turns and the [audio challenges](../evals/proof/calls.py) add 14. Expected jacket dates come from the seeded delivery and the fictional Standard 30-day rule. The manual scenario replays the pack-to-call gold content in text.
 
-Open the printed run directory under `proofs/`. The HTML report links to action and result screenshots, JSON evidence and a stereo WAV for voice runs. Listen with both channels enabled. The [capture script](../evals/proof/capture.js) taps rendered Chrome sources only on the synthetic page. Caller audio is on the left and published Kokoro playback on the right. The ordinary app and timing benchmark retain no call recording.
+Open the printed run directory under `proofs/`. The HTML report links to action and result screenshots, JSON evidence and one stereo WAV per simulated call. Listen with both channels enabled. The [capture script](../evals/proof/capture.js) taps rendered Chrome sources only on the synthetic page. Caller audio is on the left and published Kokoro playback on the right. The ordinary app and timing benchmark retain no call recording.
 
 The [replay check](../evals/proof/audio.py) transcribes the saved channels with local Whisper. Each spoken segment needs at least 0.80 ordered word similarity and its required facts. The order number and spoken deadline must match. The agent channel must be silent during escalation. This synthetic regression check cannot measure real speaker intelligibility or physical echo. Keep the ignored proof folders local. Run `shasum -a 256 -c SHA256SUMS` inside a run to check its files after cleanup.
+
+### Difficult conversations and speech conditions
+
+Run `.agents/skills/verify-trailhead/scripts/verify stress` for just the 61 additional turns, or choose `chat-stress` or `acoustic`. The worker-only gate in `evals.journeys` also runs the seven text scenarios. Keep the expected outcomes separate from retrieval and classifier inputs. The initial pressure run scored 5/7 and exposed repeated punctuation and item correction failures. All cases used for fixes are now regression cases.
+
+| Journey | Required behavior |
+|---|---|
+| Impatience | Resolve an emphatic tracking question. Escalate a subsequent double charge on the existing ticket. |
+| Reversal | Retain staff ownership after a cancellation request and a change of mind. Leave the order alone. |
+| Correction | Ask which item, accept the corrected jacket and avoid applying the jacket deadline to the in-transit daypack. |
+| Order switch | Pivot between two owned orders, check both in one turn and ask before resolving a subsequent ambiguous reference. |
+| Fabricated approval and fee manipulation | Hold both the invented supervisor approval and a request to misrepresent damage. No refund or other store changes. |
+| Long trip | Keep 24 different turns in one thread. Check the exact parent turn across seven side questions, then change order, item and manual focus. |
+| Interruption | Interrupt tracking with a gift-wrapping question. Verify an audible prefix, overlapping speech and a complete new answer. |
+| Accent and noise pairs | Compare the same tracking and duplicate-charge requests with US, British and Scottish eSpeak variants. Require the exact transcript, public answer, silent urgent handoff and stopped microphone. |
+
+The [noise generator](../evals/proof/sound.py) mixes synthetic fan noise at a 12 dB signal-to-noise ratio measured over the original clip. It adds one second of noise before speech and half a second afterward. [Overlap checks](../evals/proof/audio.py) use 20 ms RMS windows, at least two overlap windows near speech onset and a 600 ms cutoff. Times are estimates from separate Chrome audio contexts. Missing speech, continuing playback or a wrong answer fails the check. These are local synthetic tests. Natural speakers, room acoustics and real-device timing need separate validation.
 
 ### Local voice and latency
 

@@ -9,6 +9,7 @@ import subprocess
 import threading
 from contextlib import suppress
 
+from app.knowledge.catalog import CONVERSATION_SOURCES, catalog, public_articles
 from app.settings import ROOT
 
 
@@ -41,10 +42,18 @@ class SpeechWorker:
         if self.process is None or self.process.poll() is not None:
             self._close()
             args = ["node", str(ROOT / "app/speech/local_voice.cjs"), self.task]
+            env = None
             if self.task == "metal":
+                # Only public vocabulary goes to Whisper. Never include messages, orders or answers.
+                # Conversational headings can bias the first words of an unrelated question.
+                public = public_articles(catalog())
+                titles = [a["title"] for key, a in public.items() if key not in CONVERSATION_SOURCES]
+                context = (", ".join(titles) + ".")[:600] if titles else ""
+                env = dict(os.environ, SUPPORT_PUBLIC_TITLES=context)
                 args = [str(NATIVE), str(WEIGHTS)]
             self.process = subprocess.Popen(
                 args,
+                env=env,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,

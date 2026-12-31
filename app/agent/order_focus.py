@@ -25,7 +25,11 @@ def named_item(db, turn, reason):
     if len(selected) != 1:
         return None
     intent = classify(pattern.sub("order", text)).label if reason == "uncertain" else reason
-    if intent in LOOKUPS:
+    if reason == intent == "uncertain" and len(text.split()) <= 9:
+        masked = pattern.sub("item", text)
+        if classify(masked, allow_correction=True).label == "item_correction":
+            intent = "item_correction"
+    if intent in LOOKUPS | {"item_correction"}:
         row = selected[0]
         return dict(original_intent=reason, intent=intent, reference=row["order_id"], line=row["id"])
 

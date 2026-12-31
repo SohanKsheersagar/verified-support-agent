@@ -1,26 +1,16 @@
 """Golden browser scenarios. Keep expected facts outside application inputs."""
 
 import json
-from datetime import date, timedelta
 
-from app.commerce.store import lines
 from app.settings import ROOT
-from app.storage.db import transaction
-from evals.proof.audio import listen, save
+from evals import pressure
+from evals.proof.calls import record
 from evals.proof.portal import require
 from evals.voice import generate
 
 
 def order(portal, new_session):
-    with transaction() as db:
-        (jacket,) = lines(db, "C01", line_id="TH-1001-1")
-    require(
-        jacket["membership"] == "Standard"
-        and jacket["item"] == "Alpine rain jacket"
-        and jacket["status"] == "Delivered",
-        "Need C01's delivered Standard jacket",
-    )
-    limit = date.fromisoformat(jacket["delivered"]) + timedelta(days=30)
+    jacket, limit = pressure.jacket_record()
     portal.new()
     first = portal.turn(
         "jacket" if new_session else "before-call",
@@ -78,57 +68,42 @@ def agent(portal):
 
 
 def voice(portal):
-    page = portal.page
     first, step = order(portal, False)
     question = generate(dict(voice="en-us", spoken=step["ask"]))
-    playback = {}
+    with record(portal, "call", first["id"]):
+        answer = portal.turn(
+            "spoken-return", step, question, ["jacket", "unused", "tags", "condition", "return", "fee"]
+        )
+        require(answer["committed"]["memory"] == first["id"], "Call lost chat context")
+        fixture = ROOT / "evals/audio"
+        portal.turn(
+            "tracking",
+            dict(
+                ask="Where is my tracking link?",
+                expect="published",
+                source="TRACK-1",
+                facts=["After dispatch, open Orders and select the order to see its tracking link."],
+            ),
+            (fixture / "en_tracking.wav").read_bytes(),
+            ["dispatch", "orders", "tracking", "link"],
+        )
+        portal.turn(
+            "duplicate-charge",
+            dict(ask="I was charged twice.", expect="escalate"),
+            (fixture / "en_charge.wav").read_bytes(),
+        )
 
-    def observed(response):
-        if response.url.startswith(page.url + "voice/play/") and response.ok:
-            key = response.url.split("/")[-1].split("?")[0]
-            playback.setdefault(key, []).append(response.status)
 
-    page.on("response", observed)
-    page.locator("#call").click()
-    page.locator("#voiceStatus").filter(has_text="Listening").wait_for()
-    require(page.evaluate("window.micTrack?.readyState === 'live' && !!window.say"), "No synthetic mic")
-    portal.shot("listening")
-    page.evaluate("beginCallProof()")
-    answer = portal.turn(
-        "spoken-return", step, question, ["jacket", "unused", "tags", "condition", "return", "fee"]
-    )
-    require(answer["committed"]["memory"] == first["id"], "Call lost chat context")
-    fixture = ROOT / "evals/audio"
-    tracking = portal.turn(
-        "tracking",
-        dict(
-            ask="Where is my tracking link?",
-            expect="published",
-            source="TRACK-1",
-            facts=["After dispatch, open Orders and select the order to see its tracking link."],
-        ),
-        (fixture / "en_tracking.wav").read_bytes(),
-        ["dispatch", "orders", "tracking", "link"],
-    )
-    charge = portal.turn(
-        "duplicate-charge",
-        dict(ask="I was charged twice.", expect="escalate"),
-        (fixture / "en_charge.wav").read_bytes(),
-    )
-    require(
-        page.locator("#call").get_attribute("aria-pressed") == "false"
-        and page.evaluate("window.micTrack.readyState") == "ended",
-        "Microphone still live",
-    )
-    page.remove_listener("response", observed)
-    portal.report["playback_http"] = playback
-    require(
-        answer["id"] in playback
-        and tracking["id"] in playback
-        and set(playback) <= {first["id"], answer["id"], tracking["id"]},
-        "Unexpected playback authorization",
-    )
-    portal.report["mic_stopped"] = True
-    path = portal.folder / "call.wav"
-    save(path, page.evaluate("endCallProof()"))
-    portal.report["duration_s"] = listen(path, [answer, tracking, charge])
+def pressure_chat(portal):
+    for case in pressure.cases():
+        portal.new()
+        ids, ticket = [], None
+        for index, step in enumerate(case["turns"], 1):
+            turn = portal.turn(f"{case['id']}-{index:02}", step)
+            turn["goal"] = case["goal"]
+            if parent := step.get("remember"):
+                require(turn["committed"]["memory"] == ids[parent - 1], "Incorrect context binding")
+            if ticket:
+                require(turn["ticket_id"] == ticket, "Lost ticket continuity")
+            ticket = turn["ticket_id"]
+            ids.append(turn["id"])
